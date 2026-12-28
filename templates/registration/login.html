@@ -1,14 +1,14 @@
 {% extends "registration/auth_base.html" %}
 
 {% block title %}Login{% endblock %}
-{% block subtitle %}Sign in to your account{% endblock %}
+{% block subtitle %}Sign in to manage billing and inventory{% endblock %}
 
 {% block auth_content %}
 <form method="post" novalidate>
     {% csrf_token %}
 
     {% if form.non_field_errors %}
-        <div class="alert alert-danger py-2 small">
+        <div class="alert alert-danger py-2 px-3 mb-3" role="alert">
             {% for error in form.non_field_errors %}
                 <div>{{ error }}</div>
             {% endfor %}
@@ -17,26 +17,58 @@
 
     <div class="mb-3">
         <label for="{{ form.username.id_for_label }}" class="form-label">Username</label>
-        <input type="text" name="username" id="{{ form.username.id_for_label }}" class="form-control" value="{{ form.username.value|default:'' }}" autofocus required>
+        <input
+            type="text"
+            name="username"
+            id="{{ form.username.id_for_label }}"
+            class="form-control"
+            value="{{ form.username.value|default:'' }}"
+            placeholder="Enter your username"
+            autocomplete="username"
+            autofocus
+            required
+        >
         {% for error in form.username.errors %}
             <div class="text-danger small mt-1">{{ error }}</div>
         {% endfor %}
     </div>
 
-    <div class="mb-3">
+    <div class="mb-2">
         <label for="{{ form.password.id_for_label }}" class="form-label">Password</label>
-        <input type="password" name="password" id="{{ form.password.id_for_label }}" class="form-control" required>
+        <div class="password-wrapper">
+            <input
+                type="password"
+                name="password"
+                id="{{ form.password.id_for_label }}"
+                class="form-control"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+            >
+            <button type="button" class="password-toggle" data-target="{{ form.password.id_for_label }}" aria-label="Show password">
+                <svg class="icon-eye" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg class="icon-eye-off d-none" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                    <line x1="2" y1="2" x2="22" y2="22"/>
+                </svg>
+            </button>
+        </div>
         {% for error in form.password.errors %}
             <div class="text-danger small mt-1">{{ error }}</div>
         {% endfor %}
     </div>
 
+    <div class="d-flex justify-content-end mb-4">
+        <a href="{% url 'password_reset' %}" class="auth-link">Forgot Password?</a>
+    </div>
+
     <input type="hidden" name="next" value="{{ next }}">
 
-    <button type="submit" class="btn btn-primary w-100 mb-3">Sign In</button>
-
-    <div class="text-center">
-        <a href="{% url 'password_reset' %}" class="small text-decoration-none">Forgot password?</a>
-    </div>
+    <button type="submit" class="btn btn-primary w-100">Sign In</button>
 </form>
 {% endblock %}

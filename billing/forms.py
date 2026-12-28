@@ -75,3 +75,44 @@ class CustomerVisitForm(forms.ModelForm):
         if not diagnosis:
             raise forms.ValidationError('Diagnosis cannot be empty.')
         return diagnosis
+
+
+class OTPRequestForm(forms.Form):
+    """Validates email address for requesting a password recovery OTP."""
+
+    email = forms.EmailField(
+        error_messages={
+            'invalid': 'Please enter a valid email address.',
+            'required': 'Please enter a valid email address.',
+        },
+        widget=forms.EmailInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter registered email',
+            'autocomplete': 'email',
+        })
+    )
+
+    def clean_email(self):
+        return self.cleaned_data['email'].strip().lower()
+
+
+class OTPVerifyForm(forms.Form):
+    """Validates a 6-digit numeric OTP code."""
+
+    otp = forms.CharField(
+        min_length=6,
+        max_length=6,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter 6-digit OTP',
+            'inputmode': 'numeric',
+            'maxlength': '6',
+            'autocomplete': 'one-time-code',
+        }),
+    )
+
+    def clean_otp(self):
+        otp = self.cleaned_data['otp'].strip()
+        if not otp.isdigit() or len(otp) != 6:
+            raise forms.ValidationError('Please enter a valid 6-digit numeric OTP.')
+        return otp

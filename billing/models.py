@@ -1,8 +1,9 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
-from django.db.models import CheckConstraint, Q
+from django.db.models import CheckConstraint, Index, Q
 
 
 class Product(models.Model):
@@ -89,3 +90,43 @@ class CustomerVisit(models.Model):
 
     def __str__(self):
         return f'Visit for {self.customer.name} on {self.visit_date:%Y-%m-%d}'
+
+
+class PasswordResetOTP(models.Model):
+    """Stores hashed single-use 6-digit OTPs bound to a recovery session."""
+
+    MAX_ATTEMPTS = 5
+    EXPIRY_MINUTES = 10
+    RESEND_COOLDOWN_SECONDS = 60
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='password_reset_otps',
+    )
+    otp_hash = models.CharField(max_length=128)
+    session_key = models.CharField(max_length=64, db_index=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    is_used = models.BooleanField(default=False)
+    is_verified = models.BooleanField(default=False)
+    is_invalidated = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        indexes = [
+            Index(
+                fields=['session_key', 'is_used', 'is_invalidated'],
+                name='otp_session_active_idx',
+            ),
+        ]
+        constraints = [
+            CheckConstraint(
+                condition=Q(attempts__lte=5),
+                name='password_reset_otp_attempts_lte_5',
+            ),
+        ]
+
+    def __str__(self):
+        return f'OTP for user {self.user_id} (expires {self.expires_at:%Y-%m-%d %H:%M})'
