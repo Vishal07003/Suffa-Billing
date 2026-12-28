@@ -9,4 +9,8 @@ document.addEventListener('DOMContentLoaded', function () {
             sidebar.classList.toggle('show');
         });
     }
+
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+    }
 });

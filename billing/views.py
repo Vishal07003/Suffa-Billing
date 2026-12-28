@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db.models import Count, F, Max, ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -36,6 +37,21 @@ from .services import (
 )
 
 LOW_STOCK_THRESHOLD = 5
+ALLOWED_PER_PAGE = (10, 20, 50)
+
+
+def _paginate_queryset(request, queryset):
+    """Paginate any queryset with safe page/per_page handling (10, 20, or 50)."""
+    try:
+        per_page = int(request.GET.get('per_page', 10))
+    except (TypeError, ValueError):
+        per_page = 10
+    if per_page not in ALLOWED_PER_PAGE:
+        per_page = 10
+
+    paginator = Paginator(queryset, per_page)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    return page_obj, per_page
 
 
 @login_required
@@ -70,10 +86,13 @@ def products(request):
     product_list = Product.objects.all()
     if query:
         product_list = product_list.filter(Q(name__icontains=query) | Q(description__icontains=query))
+    page_obj, per_page = _paginate_queryset(request, product_list)
     return render(request, 'products/list.html', {
         'page_title': 'Products',
         'active_nav': 'products',
-        'products': product_list,
+        'products': page_obj,
+        'page_obj': page_obj,
+        'per_page': per_page,
         'query': query,
         'low_stock_threshold': LOW_STOCK_THRESHOLD,
     })
@@ -150,13 +169,16 @@ def customers(request):
         last_visit=Max('visits__visit_date'),
         total_billed=Sum('bills__total_amount'),
         total_paid=Sum('bills__paid_amount'),
-    )
+    ).order_by('name', 'id')
     if query:
         customer_list = customer_list.filter(Q(name__icontains=query) | Q(number__icontains=query))
+    page_obj, per_page = _paginate_queryset(request, customer_list)
     return render(request, 'customers/list.html', {
         'page_title': 'Customers',
         'active_nav': 'customers',
-        'customers': customer_list,
+        'customers': page_obj,
+        'page_obj': page_obj,
+        'per_page': per_page,
         'query': query,
     })
 
@@ -279,10 +301,13 @@ def customer_visit_add(request, pk):
 @login_required
 def billing_view(request):
     bills = Bill.objects.select_related('customer').all()
+    page_obj, per_page = _paginate_queryset(request, bills)
     return render(request, 'billing/list.html', {
         'page_title': 'Billing',
         'active_nav': 'billing',
-        'bills': bills,
+        'bills': page_obj,
+        'page_obj': page_obj,
+        'per_page': per_page,
     })
 
 
@@ -345,12 +370,15 @@ def bill_detail(request, pk):
 @login_required
 def stock_details(request):
     product_list = Product.objects.all()
-    movements = StockMovement.objects.select_related('product').all()[:25]
+    movements_qs = StockMovement.objects.select_related('product').all()
+    page_obj, per_page = _paginate_queryset(request, movements_qs)
     return render(request, 'stock/details.html', {
         'page_title': 'Stock Details',
         'active_nav': 'stock_details',
         'products': product_list,
-        'movements': movements,
+        'movements': page_obj,
+        'page_obj': page_obj,
+        'per_page': per_page,
         'low_stock_threshold': LOW_STOCK_THRESHOLD,
     })
 
@@ -375,25 +403,31 @@ def stock_supply(request):
     else:
         form = StockSupplyForm()
 
-    supplies = StockSupply.objects.select_related('product').all()
+    supplies_qs = StockSupply.objects.select_related('product').all()
+    page_obj, per_page = _paginate_queryset(request, supplies_qs)
     return render(request, 'stock/supply.html', {
         'page_title': 'Stock Supply',
         'active_nav': 'stock_supply',
         'form': form,
-        'supplies': supplies,
+        'supplies': page_obj,
+        'page_obj': page_obj,
+        'per_page': per_page,
     })
 
 
 @login_required
 def field_sales(request):
     sales_people = FieldSalesPerson.objects.all()
-    sales = FieldSale.objects.select_related('sales_person').prefetch_related('items__product').all()
+    sales_qs = FieldSale.objects.select_related('sales_person').prefetch_related('items__product').all()
+    page_obj, per_page = _paginate_queryset(request, sales_qs)
     person_form = FieldSalesPersonForm()
     return render(request, 'field_sales/list.html', {
         'page_title': 'Field Sales',
         'active_nav': 'field_sales',
         'sales_people': sales_people,
-        'sales': sales,
+        'sales': page_obj,
+        'page_obj': page_obj,
+        'per_page': per_page,
         'person_form': person_form,
     })
 
@@ -482,9 +516,12 @@ def payments(request):
         form = PaymentForm()
 
     payment_list = Payment.objects.select_related('customer', 'bill').all()
+    page_obj, per_page = _paginate_queryset(request, payment_list)
     return render(request, 'payments/list.html', {
         'page_title': 'Payments',
         'active_nav': 'payments',
         'form': form,
-        'payments': payment_list,
+        'payments': page_obj,
+        'page_obj': page_obj,
+        'per_page': per_page,
     })

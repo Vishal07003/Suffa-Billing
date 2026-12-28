@@ -173,6 +173,9 @@ class Bill(models.Model):
 
     class Meta:
         ordering = ['-created_at', '-id']
+        indexes = [
+            Index(fields=['status', '-created_at'], name='bill_status_date_idx'),
+        ]
         constraints = [
             CheckConstraint(condition=Q(total_amount__gte=0), name='bill_total_gte_0'),
             CheckConstraint(condition=Q(paid_amount__gte=0), name='bill_paid_gte_0'),
@@ -356,6 +359,9 @@ class StockSupply(models.Model):
 
     class Meta:
         ordering = ['-created_at', '-id']
+        indexes = [
+            Index(fields=['shop_name', '-created_at'], name='supply_shop_date_idx'),
+        ]
         constraints = [
             CheckConstraint(condition=Q(stock_required__gte=0), name='supply_required_gte_0'),
             CheckConstraint(condition=Q(stock_given__gte=0), name='supply_given_gte_0'),
@@ -391,6 +397,9 @@ class StockMovement(models.Model):
 
     class Meta:
         ordering = ['-created_at', '-id']
+        indexes = [
+            Index(fields=['product', '-created_at'], name='movement_prod_date_idx'),
+        ]
 
     def __str__(self):
         return f'{self.get_movement_type_display()} ({self.quantity}) - {self.product.name}'
