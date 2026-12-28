@@ -1,0 +1,138 @@
+/* Suffa Billing - Minimal White Theme */
+
+:root {
+    --sidebar-width: 240px;
+    --sidebar-bg: #f4f5f7;
+    --border-color: #dee2e6;
+    --text-primary: #212529;
+    --text-muted: #6c757d;
+    --accent-blue: #0d6efd;
+    --accent-blue-hover: #0b5ed7;
+}
+
+html, body {
+    height: 100%;
+    background-color: #ffffff;
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 0.95rem;
+}
+
+.app-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Mobile Header */
+.mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background-color: var(--sidebar-bg);
+    border-bottom: 1px solid var(--border-color);
+    width: 100%;
+}
+
+.mobile-header .brand-title {
+    font-weight: 600;
+    font-size: 1.05rem;
+    color: var(--text-primary);
+}
+
+/* Sidebar */
+.sidebar {
+    width: var(--sidebar-width);
+    min-width: var(--sidebar-width);
+    background-color: var(--sidebar-bg);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-brand {
+    padding: 1.15rem 1.25rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.sidebar-brand a {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.sidebar-nav {
+    padding: 0.75rem 0;
+}
+
+.sidebar-nav .nav-link {
+    padding: 0.6rem 1.25rem;
+    color: var(--text-primary);
+    font-size: 0.925rem;
+    border-left: 3px solid transparent;
+}
+
+.sidebar-nav .nav-link:hover {
+    background-color: #e9ecef;
+    color: var(--text-primary);
+}
+
+.sidebar-nav .nav-link.active {
+    background-color: #e9ecef;
+    color: var(--accent-blue);
+    font-weight: 600;
+    border-left-color: var(--accent-blue);
+}
+
+/* Main Content */
+.main-content {
+    flex: 1;
+    background-color: #ffffff;
+    min-width: 0;
+}
+
+/* Buttons */
+.btn-primary {
+    background-color: var(--accent-blue);
+    border-color: var(--accent-blue);
+}
+
+.btn-primary:hover {
+    background-color: var(--accent-blue-hover);
+    border-color: var(--accent-blue-hover);
+}
+
+/* Simple Tables */
+.table {
+    border-color: var(--border-color);
+}
+
+.table thead th {
+    background-color: var(--sidebar-bg);
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* Responsive */
+@media (max-width: 767.98px) {
+    .app-wrapper {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        display: none;
+        width: 100%;
+        min-width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .sidebar.show {
+        display: flex;
+    }
+
+    .sidebar-brand {
+        display: none;
+    }
+}
