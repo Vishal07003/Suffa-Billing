@@ -52,6 +52,12 @@
                     </li>
                 </ul>
             </nav>
+            <div class="mt-auto p-3 border-top">
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Logout</button>
+                </form>
+            </div>
         </aside>
 
         <!-- Main Content -->
