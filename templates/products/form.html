@@ -1,9 +1,8 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="mb-3">
-    <a href="{% url 'products' %}" class="small text-decoration-none text-muted">&larr; Back to Products</a>
-</div>
+{% url 'products' as products_url %}
+{% include "partials/back_navigation.html" with url=products_url label="Back to Products" %}
 
 <div class="card" style="max-width: 680px;">
     <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3 px-4">

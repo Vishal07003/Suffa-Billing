@@ -1,9 +1,8 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="mb-3">
-    <a href="{% url 'field_sales' %}" class="small text-decoration-none text-muted">&larr; Back to Field Sales</a>
-</div>
+{% url 'field_sales' as field_sales_url %}
+{% include "partials/back_navigation.html" with url=field_sales_url label="Back to Field Sales" %}
 
 <div class="card" style="max-width: 760px;">
     <div class="card-header bg-white border-bottom py-3 px-4">

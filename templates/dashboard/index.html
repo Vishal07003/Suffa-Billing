@@ -5,28 +5,40 @@
 <div class="row g-3 mb-4">
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="card kpi-card h-100">
-            <div class="kpi-label">Sales</div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="kpi-label mb-0">Sales</span>
+                <i data-lucide="wallet" style="width:18px;height:18px;color:#2563EB;"></i>
+            </div>
             <div class="kpi-value">&#8377;{{ sales_total|floatformat:2 }}</div>
             <div class="kpi-sub">{{ bill_count }} bill{{ bill_count|pluralize }} total</div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="card kpi-card h-100">
-            <div class="kpi-label">Profit</div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="kpi-label mb-0">Profit</span>
+                <i data-lucide="trending-up" style="width:18px;height:18px;color:#16A34A;"></i>
+            </div>
             <div class="kpi-value">&#8377;{{ profit_total|floatformat:2 }}</div>
             <div class="kpi-sub">Based on bill snapshots</div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="card kpi-card h-100">
-            <div class="kpi-label">Pending Amount</div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="kpi-label mb-0">Pending Amount</span>
+                <i data-lucide="clock" style="width:18px;height:18px;color:#D97706;"></i>
+            </div>
             <div class="kpi-value">&#8377;{{ pending_amount|floatformat:2 }}</div>
             <div class="kpi-sub">Unpaid balance due</div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="card kpi-card h-100">
-            <div class="kpi-label">Low Stock</div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="kpi-label mb-0">Low Stock</span>
+                <i data-lucide="alert-triangle" style="width:18px;height:18px;color:#DC2626;"></i>
+            </div>
             <div class="kpi-value">{{ low_stock_count }} Item{{ low_stock_count|pluralize }}</div>
             <div class="kpi-sub">Items with low stock</div>
         </div>
@@ -37,8 +49,8 @@
 <div class="row g-3">
     <div class="col-12 col-lg-8">
         <div class="card h-100">
-            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3 px-3">
-                <span class="fw-semibold">Recent Bills</span>
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                <span>Recent Bills</span>
                 <a href="{% url 'bill_create' %}" class="btn btn-primary btn-sm">+ New Bill</a>
             </div>
             <div class="table-responsive">
@@ -78,16 +90,16 @@
 
     <div class="col-12 col-lg-4">
         <div class="card h-100">
-            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3 px-3">
-                <span class="fw-semibold">Low Stock Items</span>
-                <a href="{% url 'stock_details' %}" class="small text-decoration-none">View Stock</a>
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                <span>Low Stock Items</span>
+                <a href="{% url 'stock_details' %}" class="small text-decoration-none fw-medium">View Stock</a>
             </div>
             <div class="list-group list-group-flush">
                 {% for item in low_stock_items %}
                     <div class="list-group-item d-flex justify-content-between align-items-center px-3 py-3">
                         <div class="me-2">
-                            <div class="fw-medium small">{{ item.name }}</div>
-                            <div class="text-muted" style="font-size: 0.775rem;">{{ item.description|default:"-"|truncatewords:6 }}</div>
+                            <div class="fw-medium">{{ item.name }}</div>
+                            <div class="text-muted" style="font-size: 12px;">{{ item.description|default:"-"|truncatewords:6 }}</div>
                         </div>
                         <span class="badge-low-stock text-nowrap">{{ item.stock_count }} left</span>
                     </div>

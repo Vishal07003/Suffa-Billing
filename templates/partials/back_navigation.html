@@ -1,0 +1,13 @@
+<div class="mb-3">
+    <a href="{{ url }}" class="back-nav-link">
+        <span class="back-nav-icon">
+            <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+        </span>
+        <span class="d-flex flex-column">
+            <span>{{ label|default:"Back" }}</span>
+            {% if description %}
+                <span class="text-muted fw-normal" style="font-size: 12px;">{{ description }}</span>
+            {% endif %}
+        </span>
+    </a>
+</div>

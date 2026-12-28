@@ -1,9 +1,8 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="mb-3">
-    <a href="{% url 'customers' %}" class="small text-decoration-none text-muted">&larr; Back to Customers</a>
-</div>
+{% url 'customers' as customers_url %}
+{% include "partials/back_navigation.html" with url=customers_url label="Back to Customers" %}
 
 <!-- Customer Summary Strip -->
 <div class="card mb-4">

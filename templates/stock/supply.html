@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% url 'stock_details' as stock_details_url %}
+{% include "partials/back_navigation.html" with url=stock_details_url label="Back to Stock Details" %}
 <div class="row g-3">
     <div class="col-12 col-lg-5">
         <div class="card">
