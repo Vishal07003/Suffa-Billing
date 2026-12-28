@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db.models import Count, ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -6,6 +7,7 @@ from .forms import CustomerForm, CustomerVisitForm, ProductForm
 from .models import Customer, Product
 
 
+@login_required
 def dashboard(request):
     return render(request, 'dashboard/index.html', {
         'page_title': 'Dashboard',
@@ -13,6 +15,7 @@ def dashboard(request):
     })
 
 
+@login_required
 def products(request):
     product_list = Product.objects.all()
     return render(request, 'products/list.html', {
@@ -22,6 +25,7 @@ def products(request):
     })
 
 
+@login_required
 def product_add(request):
     if request.method == 'POST':
         form = ProductForm(request.POST)
@@ -40,6 +44,7 @@ def product_add(request):
     })
 
 
+@login_required
 def product_edit(request, pk):
     product = get_object_or_404(Product, pk=pk)
     if request.method == 'POST':
@@ -60,6 +65,7 @@ def product_edit(request, pk):
     })
 
 
+@login_required
 def product_delete(request, pk):
     product = get_object_or_404(Product, pk=pk)
     if request.method == 'POST':
@@ -74,6 +80,7 @@ def product_delete(request, pk):
     })
 
 
+@login_required
 def customers(request):
     customer_list = Customer.objects.annotate(visit_count=Count('visits'))
     return render(request, 'customers/list.html', {
@@ -83,6 +90,7 @@ def customers(request):
     })
 
 
+@login_required
 def customer_add(request):
     if request.method == 'POST':
         form = CustomerForm(request.POST)
@@ -101,6 +109,7 @@ def customer_add(request):
     })
 
 
+@login_required
 def customer_detail(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     visits = customer.visits.all()
@@ -114,6 +123,7 @@ def customer_detail(request, pk):
     })
 
 
+@login_required
 def customer_edit(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     if request.method == 'POST':
@@ -134,6 +144,7 @@ def customer_edit(request, pk):
     })
 
 
+@login_required
 def customer_delete(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     visit_count = customer.visits.count()
@@ -158,6 +169,7 @@ def customer_delete(request, pk):
     })
 
 
+@login_required
 def customer_visit_add(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     if request.method == 'POST':
@@ -181,6 +193,7 @@ def customer_visit_add(request, pk):
     return redirect('customer_detail', pk=customer.pk)
 
 
+@login_required
 def billing_view(request):
     return render(request, 'placeholder.html', {
         'page_title': 'Billing',
@@ -188,6 +201,7 @@ def billing_view(request):
     })
 
 
+@login_required
 def stock_details(request):
     return render(request, 'placeholder.html', {
         'page_title': 'Stock Details',
@@ -195,6 +209,7 @@ def stock_details(request):
     })
 
 
+@login_required
 def stock_supply(request):
     return render(request, 'placeholder.html', {
         'page_title': 'Stock Supply',
@@ -202,6 +217,7 @@ def stock_supply(request):
     })
 
 
+@login_required
 def field_sales(request):
     return render(request, 'placeholder.html', {
         'page_title': 'Field Sales',
@@ -209,6 +225,7 @@ def field_sales(request):
     })
 
 
+@login_required
 def payments(request):
     return render(request, 'placeholder.html', {
         'page_title': 'Payments',
