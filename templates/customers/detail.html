@@ -1,62 +1,101 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
-    <div>
-        <h1 class="h4 mb-1">{{ customer.name }}</h1>
-        <p class="text-muted mb-0">Phone: {{ customer.number }}</p>
-    </div>
-    <div class="d-flex gap-2">
-        <a href="{% url 'customer_edit' customer.pk %}" class="btn btn-outline-primary btn-sm">Edit</a>
-        <a href="{% url 'customer_delete' customer.pk %}" class="btn btn-outline-danger btn-sm">Delete</a>
-        <a href="{% url 'customers' %}" class="btn btn-outline-secondary btn-sm">Back to List</a>
+<div class="mb-3">
+    <a href="{% url 'customers' %}" class="small text-decoration-none text-muted">&larr; Back to Customers</a>
+</div>
+
+<!-- Customer Summary Strip -->
+<div class="card mb-4">
+    <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-3 py-3 px-4">
+        <div class="d-flex flex-wrap gap-4 align-items-center">
+            <div>
+                <div class="kpi-label mb-0">Customer Number</div>
+                <div class="fw-semibold">{{ customer.number }}</div>
+            </div>
+            <div>
+                <div class="kpi-label mb-0">Total Billed</div>
+                <div class="fw-semibold">&#8377;{{ total_billed|floatformat:2 }}</div>
+            </div>
+            <div>
+                <div class="kpi-label mb-0">Pending Balance</div>
+                <div class="fw-semibold {% if pending_balance > 0 %}text-danger{% endif %}">&#8377;{{ pending_balance|floatformat:2 }}</div>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'customer_edit' customer.pk %}" class="btn btn-outline-secondary btn-sm">Edit</a>
+            <a href="{% url 'customer_delete' customer.pk %}" class="btn btn-outline-danger btn-sm">Delete</a>
+            <a href="{% url 'bill_create' %}?customer={{ customer.pk }}" class="btn btn-primary btn-sm">+ Create Bill</a>
+        </div>
     </div>
 </div>
 
-<!-- Add New Visit -->
-<div class="card border mb-4" style="max-width: 720px;">
-    <div class="card-header bg-light fw-medium">Add New Visit</div>
-    <div class="card-body">
-        <form method="post" action="{% url 'customer_visit_add' customer.pk %}" novalidate>
-            {% csrf_token %}
-            <div class="mb-3">
-                <label for="{{ visit_form.diagnosis.id_for_label }}" class="form-label">Diagnosis</label>
-                {{ visit_form.diagnosis }}
-                {% for error in visit_form.diagnosis.errors %}
-                    <div class="text-danger small mt-1">{{ error }}</div>
+<div class="row g-3">
+    <!-- Bill History -->
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-white border-bottom fw-semibold py-3 px-3">Bill History</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Bill #</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bill in bills %}
+                            <tr>
+                                <td class="fw-medium">
+                                    <a href="{% url 'bill_detail' bill.pk %}" class="text-decoration-none">{{ bill.bill_number }}</a>
+                                </td>
+                                <td class="text-muted">{{ bill.created_at|date:"d M Y" }}</td>
+                                <td><span class="badge-status-{{ bill.status }}">{{ bill.get_status_display }}</span></td>
+                                <td class="text-end">&#8377;{{ bill.total_amount|floatformat:2 }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">No bills recorded yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Visit & Diagnosis Notes -->
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-white border-bottom fw-semibold py-3 px-3">Visit &amp; Diagnosis Notes</div>
+            <div class="card-body border-bottom">
+                <form method="post" action="{% url 'customer_visit_add' customer.pk %}" novalidate>
+                    {% csrf_token %}
+                    <div class="mb-2">
+                        {{ visit_form.diagnosis }}
+                        {% for error in visit_form.diagnosis.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">+ Visit / Diagnosis</button>
+                </form>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for visit in visits %}
+                    <div class="list-group-item px-3 py-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-medium small">Visit Note</span>
+                            <span class="text-muted" style="font-size: 0.775rem;">{{ visit.visit_date|date:"d M Y, H:i" }}</span>
+                        </div>
+                        <div class="text-muted small">{{ visit.diagnosis|linebreaksbr }}</div>
+                    </div>
+                {% empty %}
+                    <div class="p-4 text-center text-muted small">No visits recorded yet.</div>
                 {% endfor %}
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">Save Visit</button>
-        </form>
-    </div>
-</div>
-
-<!-- Visit History -->
-<div class="card border">
-    <div class="card-header bg-light fw-medium">Visit History ({{ visits|length }})</div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead>
-                <tr>
-                    <th style="width: 200px;">Visit Date</th>
-                    <th>Diagnosis</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for visit in visits %}
-                    <tr>
-                        <td class="text-nowrap text-muted">{{ visit.visit_date|date:"Y-m-d H:i" }}</td>
-                        <td>{{ visit.diagnosis|linebreaksbr }}</td>
-                    </tr>
-                {% empty %}
-                    <tr>
-                        <td colspan="2" class="text-center text-muted py-4">
-                            No visits recorded yet.
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        </div>
     </div>
 </div>
 {% endblock %}

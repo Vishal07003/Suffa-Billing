@@ -1,6 +1,14 @@
 from django import forms
 
-from .models import Customer, CustomerVisit, Product
+from .models import (
+    Bill,
+    Customer,
+    CustomerVisit,
+    FieldSalesPerson,
+    Payment,
+    Product,
+    StockSupply,
+)
 
 
 class ProductForm(forms.ModelForm):
@@ -116,3 +124,77 @@ class OTPVerifyForm(forms.Form):
         if not otp.isdigit() or len(otp) != 6:
             raise forms.ValidationError('Please enter a valid 6-digit numeric OTP.')
         return otp
+
+
+class BillCreateForm(forms.Form):
+    """Header form for creating a bill."""
+
+    customer = forms.ModelChoiceField(
+        queryset=Customer.objects.all(),
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+    diagnosis = forms.CharField(
+        required=False,
+        widget=forms.Textarea(attrs={
+            'class': 'form-control',
+            'rows': 2,
+            'placeholder': 'Optional diagnosis for this visit',
+        }),
+    )
+
+
+class FieldSalesPersonForm(forms.ModelForm):
+    """Form for adding a field sales person."""
+
+    class Meta:
+        model = FieldSalesPerson
+        fields = ['name', 'number']
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter name'}),
+            'number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter phone number'}),
+        }
+
+    def clean_name(self):
+        name = self.cleaned_data['name'].strip()
+        if not name:
+            raise forms.ValidationError('Name cannot be empty.')
+        return name
+
+    def clean_number(self):
+        number = self.cleaned_data['number'].strip()
+        if not number:
+            raise forms.ValidationError('Phone number cannot be empty.')
+        return number
+
+
+class StockSupplyForm(forms.ModelForm):
+    """Form for recording stock supply to another shop."""
+
+    class Meta:
+        model = StockSupply
+        fields = ['shop_name', 'shop_details', 'product', 'stock_required', 'stock_given']
+        widgets = {
+            'shop_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter shop name'}),
+            'shop_details': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Shop details'}),
+            'product': forms.Select(attrs={'class': 'form-select'}),
+            'stock_required': forms.NumberInput(attrs={'class': 'form-control', 'min': '0'}),
+            'stock_given': forms.NumberInput(attrs={'class': 'form-control', 'min': '0'}),
+        }
+
+
+class PaymentForm(forms.ModelForm):
+    """Form for recording a bill-wise payment. Customer and status are server-derived."""
+
+    class Meta:
+        model = Payment
+        fields = ['bill', 'amount', 'reference']
+        widgets = {
+            'bill': forms.Select(attrs={'class': 'form-select'}),
+            'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}),
+            'reference': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Optional unique reference'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['bill'].queryset = Bill.objects.select_related('customer').all()
+        self.fields['bill'].required = True

@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.test import TestCase
@@ -7,6 +8,8 @@ from django.urls import reverse
 
 from .forms import CustomerForm, CustomerVisitForm, ProductForm
 from .models import Customer, CustomerVisit, Product
+
+User = get_user_model()
 
 
 class ProductModelTests(TestCase):
@@ -110,6 +113,8 @@ class ProductFormTests(TestCase):
 
 class ProductCRUDViewTests(TestCase):
     def setUp(self):
+        self.user = User.objects.create_user(username='owner', password='StrongPassword123!')
+        self.client.force_login(self.user)
         self.product = Product.objects.create(
             name='Cooking Oil 1L',
             description='Refined oil',
@@ -205,6 +210,8 @@ class CustomerFormTests(TestCase):
 
 class CustomerCRUDAndVisitViewTests(TestCase):
     def setUp(self):
+        self.user = User.objects.create_user(username='owner', password='StrongPassword123!')
+        self.client.force_login(self.user)
         self.customer = Customer.objects.create(name='Yusuf', number='9998887776')
 
     def test_customer_list_view(self):

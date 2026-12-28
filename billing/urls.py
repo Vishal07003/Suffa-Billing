@@ -15,8 +15,13 @@ urlpatterns = [
     path('customers/<int:pk>/delete/', views.customer_delete, name='customer_delete'),
     path('customers/<int:pk>/visits/add/', views.customer_visit_add, name='customer_visit_add'),
     path('billing/', views.billing_view, name='billing'),
+    path('billing/add/', views.bill_create, name='bill_create'),
+    path('billing/<int:pk>/', views.bill_detail, name='bill_detail'),
     path('stock/details/', views.stock_details, name='stock_details'),
     path('stock/supply/', views.stock_supply, name='stock_supply'),
     path('field-sales/', views.field_sales, name='field_sales'),
+    path('field-sales/person/add/', views.field_sales_person_add, name='field_sales_person_add'),
+    path('field-sales/add/', views.field_sale_create, name='field_sale_create'),
+    path('field-sales/item/<int:pk>/return/', views.field_sale_return, name='field_sale_return'),
     path('payments/', views.payments, name='payments'),
 ]

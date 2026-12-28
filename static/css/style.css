@@ -1,21 +1,25 @@
-/* Suffa Billing - Minimal White Theme */
+/* Suffa Billing - Minimal Business UI (Stitch Design System) */
 
 :root {
-    --sidebar-width: 240px;
-    --sidebar-bg: #f4f5f7;
-    --border-color: #dee2e6;
-    --text-primary: #212529;
-    --text-muted: #6c757d;
-    --accent-blue: #0d6efd;
-    --accent-blue-hover: #0b5ed7;
+    --sidebar-width: 230px;
+    --sidebar-bg: #F8F9FB;
+    --page-bg: #F7F8FA;
+    --card-bg: #FFFFFF;
+    --border-color: #E5E7EB;
+    --text-primary: #111827;
+    --text-secondary: #374151;
+    --text-muted: #6B7280;
+    --accent-blue: #2563EB;
+    --accent-blue-hover: #1D4ED8;
+    --accent-blue-soft: #EFF6FF;
 }
 
 html, body {
     height: 100%;
-    background-color: #ffffff;
+    background-color: var(--page-bg);
     color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    font-size: 0.95rem;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 0.9rem;
 }
 
 .app-wrapper {
@@ -29,15 +33,16 @@ html, body {
     align-items: center;
     justify-content: space-between;
     padding: 0.75rem 1rem;
-    background-color: var(--sidebar-bg);
+    background-color: var(--card-bg);
     border-bottom: 1px solid var(--border-color);
     width: 100%;
 }
 
 .mobile-header .brand-title {
-    font-weight: 600;
-    font-size: 1.05rem;
+    font-weight: 700;
+    font-size: 1rem;
     color: var(--text-primary);
+    letter-spacing: -0.01em;
 }
 
 /* Sidebar */
@@ -51,51 +56,124 @@ html, body {
 }
 
 .sidebar-brand {
-    padding: 1.15rem 1.25rem;
+    padding: 1rem 1.25rem;
     border-bottom: 1px solid var(--border-color);
 }
 
 .sidebar-brand a {
-    font-size: 1.15rem;
-    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 0.95rem;
+    font-weight: 700;
     color: var(--text-primary);
     text-decoration: none;
+    letter-spacing: 0.01em;
+}
+
+.brand-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background-color: var(--accent-blue);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
 }
 
 .sidebar-nav {
-    padding: 0.75rem 0;
+    padding: 0.75rem 0.625rem;
 }
 
 .sidebar-nav .nav-link {
-    padding: 0.6rem 1.25rem;
-    color: var(--text-primary);
-    font-size: 0.925rem;
-    border-left: 3px solid transparent;
+    padding: 0.55rem 0.875rem;
+    margin-bottom: 0.15rem;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: 7px;
 }
 
 .sidebar-nav .nav-link:hover {
-    background-color: #e9ecef;
+    background-color: #EEF2F6;
     color: var(--text-primary);
 }
 
 .sidebar-nav .nav-link.active {
-    background-color: #e9ecef;
+    background-color: var(--accent-blue-soft);
     color: var(--accent-blue);
     font-weight: 600;
-    border-left-color: var(--accent-blue);
 }
 
 /* Main Content */
 .main-content {
     flex: 1;
-    background-color: #ffffff;
+    background-color: var(--page-bg);
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.topbar {
+    background-color: var(--card-bg);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.95rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.topbar-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.topbar-date {
+    font-size: 0.825rem;
+    color: var(--text-muted);
+}
+
+/* Cards */
+.card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+}
+
+.kpi-card {
+    padding: 1.1rem 1.25rem;
+}
+
+.kpi-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-bottom: 0.35rem;
+}
+
+.kpi-value {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+}
+
+.kpi-sub {
+    font-size: 0.775rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
 }
 
 /* Buttons */
 .btn-primary {
     background-color: var(--accent-blue);
     border-color: var(--accent-blue);
+    font-weight: 500;
 }
 
 .btn-primary:hover {
@@ -103,15 +181,63 @@ html, body {
     border-color: var(--accent-blue-hover);
 }
 
-/* Simple Tables */
+/* Tables */
 .table {
     border-color: var(--border-color);
+    font-size: 0.875rem;
 }
 
 .table thead th {
-    background-color: var(--sidebar-bg);
+    background-color: #F9FAFB;
+    color: var(--text-muted);
     font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
     border-bottom: 1px solid var(--border-color);
+    padding: 0.7rem 1rem;
+}
+
+.table tbody td {
+    padding: 0.75rem 1rem;
+    color: var(--text-primary);
+}
+
+/* Status Badges */
+.badge-status-paid {
+    background-color: #DCFCE7;
+    color: #166534;
+    font-weight: 600;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 6px;
+}
+
+.badge-status-pending {
+    background-color: #FEE2E2;
+    color: #991B1B;
+    font-weight: 600;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 6px;
+}
+
+.badge-status-partial {
+    background-color: #FEF3C7;
+    color: #92400E;
+    font-weight: 600;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 6px;
+}
+
+.badge-low-stock {
+    background-color: #FEE2E2;
+    color: #991B1B;
+    font-weight: 600;
+    font-size: 0.725rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 5px;
 }
 
 /* Responsive */
@@ -134,5 +260,9 @@ html, body {
 
     .sidebar-brand {
         display: none;
+    }
+
+    .topbar {
+        padding: 0.75rem 1rem;
     }
 }

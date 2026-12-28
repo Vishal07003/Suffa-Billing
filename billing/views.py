@@ -1,27 +1,81 @@
+from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, ProtectedError
+from django.core.exceptions import ValidationError
+from django.db.models import Count, F, Max, ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import CustomerForm, CustomerVisitForm, ProductForm
-from .models import Customer, Product
+from .forms import (
+    BillCreateForm,
+    CustomerForm,
+    CustomerVisitForm,
+    FieldSalesPersonForm,
+    PaymentForm,
+    ProductForm,
+    StockSupplyForm,
+)
+from .models import (
+    Bill,
+    BillItem,
+    Customer,
+    FieldSale,
+    FieldSaleItem,
+    FieldSalesPerson,
+    Payment,
+    Product,
+    StockMovement,
+    StockSupply,
+)
+from .services import (
+    create_bill,
+    create_field_sale,
+    create_stock_supply,
+    record_field_sale_return,
+    record_payment,
+)
+
+LOW_STOCK_THRESHOLD = 5
 
 
 @login_required
 def dashboard(request):
+    sales_total = Bill.objects.aggregate(total=Sum('total_amount'))['total'] or Decimal('0.00')
+    paid_total = Bill.objects.aggregate(total=Sum('paid_amount'))['total'] or Decimal('0.00')
+    pending_amount = max(Decimal('0.00'), sales_total - paid_total)
+
+    profit_total = Decimal('0.00')
+    for item in BillItem.objects.all():
+        profit_total += item.line_profit
+
+    low_stock_items = Product.objects.filter(stock_count__lte=LOW_STOCK_THRESHOLD).order_by('stock_count', 'name')
+    recent_bills = Bill.objects.select_related('customer').all()[:5]
+
     return render(request, 'dashboard/index.html', {
         'page_title': 'Dashboard',
         'active_nav': 'dashboard',
+        'sales_total': sales_total,
+        'profit_total': profit_total,
+        'pending_amount': pending_amount,
+        'low_stock_count': low_stock_items.count(),
+        'low_stock_items': low_stock_items[:5],
+        'recent_bills': recent_bills,
+        'bill_count': Bill.objects.count(),
     })
 
 
 @login_required
 def products(request):
+    query = request.GET.get('q', '').strip()
     product_list = Product.objects.all()
+    if query:
+        product_list = product_list.filter(Q(name__icontains=query) | Q(description__icontains=query))
     return render(request, 'products/list.html', {
         'page_title': 'Products',
         'active_nav': 'products',
         'products': product_list,
+        'query': query,
+        'low_stock_threshold': LOW_STOCK_THRESHOLD,
     })
 
 
@@ -61,7 +115,8 @@ def product_edit(request, pk):
         'active_nav': 'products',
         'form': form,
         'product': product,
-        'submit_label': 'Update Product',
+        'submit_label': 'Save Changes',
+        'is_low_stock': product.stock_count <= LOW_STOCK_THRESHOLD,
     })
 
 
@@ -69,9 +124,16 @@ def product_edit(request, pk):
 def product_delete(request, pk):
     product = get_object_or_404(Product, pk=pk)
     if request.method == 'POST':
-        product.delete()
-        messages.success(request, 'Product deleted successfully.')
-        return redirect('products')
+        try:
+            product.delete()
+            messages.success(request, 'Product deleted successfully.')
+            return redirect('products')
+        except ProtectedError:
+            messages.error(
+                request,
+                'Cannot delete this product because it is referenced in existing bills, field sales, or stock supply records.',
+            )
+            return redirect('product_edit', pk=product.pk)
 
     return render(request, 'products/confirm_delete.html', {
         'page_title': 'Delete Product',
@@ -82,11 +144,20 @@ def product_delete(request, pk):
 
 @login_required
 def customers(request):
-    customer_list = Customer.objects.annotate(visit_count=Count('visits'))
+    query = request.GET.get('q', '').strip()
+    customer_list = Customer.objects.annotate(
+        visit_count=Count('visits', distinct=True),
+        last_visit=Max('visits__visit_date'),
+        total_billed=Sum('bills__total_amount'),
+        total_paid=Sum('bills__paid_amount'),
+    )
+    if query:
+        customer_list = customer_list.filter(Q(name__icontains=query) | Q(number__icontains=query))
     return render(request, 'customers/list.html', {
         'page_title': 'Customers',
         'active_nav': 'customers',
         'customers': customer_list,
+        'query': query,
     })
 
 
@@ -113,12 +184,19 @@ def customer_add(request):
 def customer_detail(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     visits = customer.visits.all()
+    bills = customer.bills.all()
+    total_billed = bills.aggregate(total=Sum('total_amount'))['total'] or Decimal('0.00')
+    total_paid = bills.aggregate(total=Sum('paid_amount'))['total'] or Decimal('0.00')
+    pending_balance = max(Decimal('0.00'), total_billed - total_paid)
     visit_form = CustomerVisitForm()
     return render(request, 'customers/detail.html', {
         'page_title': customer.name,
         'active_nav': 'customers',
         'customer': customer,
         'visits': visits,
+        'bills': bills,
+        'total_billed': total_billed,
+        'pending_balance': pending_balance,
         'visit_form': visit_form,
     })
 
@@ -157,7 +235,7 @@ def customer_delete(request, pk):
         except ProtectedError:
             messages.error(
                 request,
-                'Cannot delete this customer because existing visit records must be preserved.',
+                'Cannot delete this customer because existing visit, bill, or payment records must be preserved.',
             )
             return redirect('customer_detail', pk=customer.pk)
 
@@ -180,13 +258,18 @@ def customer_visit_add(request, pk):
             visit.save()
             messages.success(request, 'Visit recorded successfully.')
             return redirect('customer_detail', pk=customer.pk)
-        # Re-render detail page with validation errors
         visits = customer.visits.all()
+        bills = customer.bills.all()
+        total_billed = bills.aggregate(total=Sum('total_amount'))['total'] or Decimal('0.00')
+        total_paid = bills.aggregate(total=Sum('paid_amount'))['total'] or Decimal('0.00')
         return render(request, 'customers/detail.html', {
             'page_title': customer.name,
             'active_nav': 'customers',
             'customer': customer,
             'visits': visits,
+            'bills': bills,
+            'total_billed': total_billed,
+            'pending_balance': max(Decimal('0.00'), total_billed - total_paid),
             'visit_form': form,
         })
 
@@ -195,39 +278,213 @@ def customer_visit_add(request, pk):
 
 @login_required
 def billing_view(request):
-    return render(request, 'placeholder.html', {
+    bills = Bill.objects.select_related('customer').all()
+    return render(request, 'billing/list.html', {
         'page_title': 'Billing',
         'active_nav': 'billing',
+        'bills': bills,
+    })
+
+
+@login_required
+def bill_create(request):
+    products_qs = Product.objects.filter(stock_count__gt=0).order_by('name')
+    initial_customer = request.GET.get('customer')
+    form = BillCreateForm(request.POST or None, initial={'customer': initial_customer} if initial_customer else None)
+
+    if request.method == 'POST' and form.is_valid():
+        product_ids = request.POST.getlist('product_id')
+        quantities = request.POST.getlist('quantity')
+        items = []
+        for pid, qty_str in zip(product_ids, quantities):
+            if not pid or not qty_str:
+                continue
+            try:
+                qty = int(qty_str)
+            except ValueError:
+                messages.error(request, 'Invalid quantity entered.')
+                items = []
+                break
+            if qty > 0:
+                product = get_object_or_404(Product, pk=pid)
+                items.append({'product': product, 'quantity': qty})
+
+        try:
+            bill = create_bill(
+                customer=form.cleaned_data['customer'],
+                diagnosis=form.cleaned_data['diagnosis'],
+                items=items,
+            )
+            messages.success(request, f'Bill {bill.bill_number} created successfully.')
+            return redirect('bill_detail', pk=bill.pk)
+        except ValidationError as exc:
+            messages.error(request, '; '.join(exc.messages))
+
+    return render(request, 'billing/create.html', {
+        'page_title': 'New Bill',
+        'active_nav': 'billing',
+        'form': form,
+        'products': products_qs,
+    })
+
+
+@login_required
+def bill_detail(request, pk):
+    bill = get_object_or_404(Bill.objects.select_related('customer'), pk=pk)
+    items = bill.items.select_related('product').all()
+    payments_qs = bill.payments.all()
+    return render(request, 'billing/detail.html', {
+        'page_title': bill.bill_number,
+        'active_nav': 'billing',
+        'bill': bill,
+        'items': items,
+        'payments': payments_qs,
     })
 
 
 @login_required
 def stock_details(request):
-    return render(request, 'placeholder.html', {
+    product_list = Product.objects.all()
+    movements = StockMovement.objects.select_related('product').all()[:25]
+    return render(request, 'stock/details.html', {
         'page_title': 'Stock Details',
         'active_nav': 'stock_details',
+        'products': product_list,
+        'movements': movements,
+        'low_stock_threshold': LOW_STOCK_THRESHOLD,
     })
 
 
 @login_required
 def stock_supply(request):
-    return render(request, 'placeholder.html', {
+    if request.method == 'POST':
+        form = StockSupplyForm(request.POST)
+        if form.is_valid():
+            try:
+                supply = create_stock_supply(
+                    shop_name=form.cleaned_data['shop_name'],
+                    shop_details=form.cleaned_data['shop_details'],
+                    product=form.cleaned_data['product'],
+                    stock_required=form.cleaned_data['stock_required'],
+                    stock_given=form.cleaned_data['stock_given'],
+                )
+                messages.success(request, f'Stock supply to {supply.shop_name} recorded.')
+                return redirect('stock_supply')
+            except ValidationError as exc:
+                messages.error(request, '; '.join(exc.messages))
+    else:
+        form = StockSupplyForm()
+
+    supplies = StockSupply.objects.select_related('product').all()
+    return render(request, 'stock/supply.html', {
         'page_title': 'Stock Supply',
         'active_nav': 'stock_supply',
+        'form': form,
+        'supplies': supplies,
     })
 
 
 @login_required
 def field_sales(request):
-    return render(request, 'placeholder.html', {
+    sales_people = FieldSalesPerson.objects.all()
+    sales = FieldSale.objects.select_related('sales_person').prefetch_related('items__product').all()
+    person_form = FieldSalesPersonForm()
+    return render(request, 'field_sales/list.html', {
         'page_title': 'Field Sales',
         'active_nav': 'field_sales',
+        'sales_people': sales_people,
+        'sales': sales,
+        'person_form': person_form,
     })
 
 
 @login_required
+def field_sales_person_add(request):
+    if request.method == 'POST':
+        form = FieldSalesPersonForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Field sales person added.')
+        else:
+            messages.error(request, 'Please enter a valid name and phone number.')
+    return redirect('field_sales')
+
+
+@login_required
+def field_sale_create(request):
+    sales_people = FieldSalesPerson.objects.all()
+    products_qs = Product.objects.filter(stock_count__gt=0).order_by('name')
+
+    if request.method == 'POST':
+        person_id = request.POST.get('sales_person')
+        person = get_object_or_404(FieldSalesPerson, pk=person_id)
+        product_ids = request.POST.getlist('product_id')
+        stock_outs = request.POST.getlist('stock_out')
+        items = []
+        for pid, qty_str in zip(product_ids, stock_outs):
+            if not pid or not qty_str:
+                continue
+            try:
+                qty = int(qty_str)
+            except ValueError:
+                messages.error(request, 'Invalid quantity.')
+                items = []
+                break
+            if qty > 0:
+                product = get_object_or_404(Product, pk=pid)
+                items.append({'product': product, 'stock_out': qty})
+
+        try:
+            create_field_sale(sales_person=person, items=items)
+            messages.success(request, 'Field sale stock out recorded.')
+            return redirect('field_sales')
+        except ValidationError as exc:
+            messages.error(request, '; '.join(exc.messages))
+
+    return render(request, 'field_sales/create.html', {
+        'page_title': 'New Field Sale',
+        'active_nav': 'field_sales',
+        'sales_people': sales_people,
+        'products': products_qs,
+    })
+
+
+@login_required
+def field_sale_return(request, pk):
+    item = get_object_or_404(FieldSaleItem.objects.select_related('product'), pk=pk)
+    if request.method == 'POST':
+        try:
+            return_qty = int(request.POST.get('return_qty', '0'))
+            record_field_sale_return(field_sale_item=item, return_qty=return_qty)
+            messages.success(request, f'Returned {return_qty} x {item.product.name} to stock.')
+        except (ValueError, ValidationError) as exc:
+            msg = '; '.join(exc.messages) if isinstance(exc, ValidationError) else 'Invalid return quantity.'
+            messages.error(request, msg)
+    return redirect('field_sales')
+
+
+@login_required
 def payments(request):
-    return render(request, 'placeholder.html', {
+    if request.method == 'POST':
+        form = PaymentForm(request.POST)
+        if form.is_valid():
+            try:
+                record_payment(
+                    bill=form.cleaned_data['bill'],
+                    amount=form.cleaned_data['amount'],
+                    reference=form.cleaned_data['reference'],
+                )
+                messages.success(request, 'Payment recorded successfully.')
+                return redirect('payments')
+            except ValidationError as exc:
+                messages.error(request, '; '.join(exc.messages))
+    else:
+        form = PaymentForm()
+
+    payment_list = Payment.objects.select_related('customer', 'bill').all()
+    return render(request, 'payments/list.html', {
         'page_title': 'Payments',
         'active_nav': 'payments',
+        'form': form,
+        'payments': payment_list,
     })

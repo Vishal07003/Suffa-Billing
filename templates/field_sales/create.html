@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{% url 'field_sales' %}" class="small text-decoration-none text-muted">&larr; Back to Field Sales</a>
+</div>
+
+<div class="card" style="max-width: 760px;">
+    <div class="card-header bg-white border-bottom py-3 px-4">
+        <h2 class="h6 mb-0 fw-semibold">New Field Sale (Stock Out)</h2>
+    </div>
+    <div class="card-body p-4">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label small fw-medium">Field Sales Person</label>
+                <select name="sales_person" class="form-select" required>
+                    <option value="">Select sales person...</option>
+                    {% for p in sales_people %}
+                        <option value="{{ p.pk }}">{{ p.name }} ({{ p.number }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="mb-2 d-flex justify-content-between align-items-center">
+                <span class="small fw-semibold">Product Lines</span>
+                <button type="button" id="addFsLine" class="btn btn-outline-primary btn-sm">+ Add Line</button>
+            </div>
+
+            <div id="fsLines" class="mb-4">
+                <div class="row g-2 mb-2 fs-row">
+                    <div class="col-8">
+                        <select name="product_id" class="form-select form-select-sm" required>
+                            <option value="">Select product...</option>
+                            {% for p in products %}
+                                <option value="{{ p.pk }}">{{ p.name }} (Stock: {{ p.stock_count }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-3">
+                        <input type="number" name="stock_out" class="form-control form-control-sm" min="1" placeholder="Stock Out" required>
+                    </div>
+                    <div class="col-1 d-flex align-items-center">
+                        <button type="button" class="btn btn-outline-danger btn-sm remove-fs-line">&times;</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'field_sales' %}" class="btn btn-outline-secondary btn-sm">Cancel</a>
+                <button type="submit" class="btn btn-primary btn-sm">Save Stock Out</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const container = document.getElementById('fsLines');
+    const templateRow = container.querySelector('.fs-row').cloneNode(true);
+    document.getElementById('addFsLine').addEventListener('click', function () {
+        const clone = templateRow.cloneNode(true);
+        clone.querySelector('select').value = '';
+        clone.querySelector('input').value = '';
+        container.appendChild(clone);
+    });
+    container.addEventListener('click', function (e) {
+        if (e.target.classList.contains('remove-fs-line') && container.querySelectorAll('.fs-row').length > 1) {
+            e.target.closest('.fs-row').remove();
+        }
+    });
+});
+</script>
+{% endblock %}
