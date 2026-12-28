@@ -4,7 +4,7 @@
 <div class="card">
     <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3 px-3">
         <span class="fw-semibold">All Bills</span>
-        <a href="{% url 'bill_create' %}" class="btn btn-primary btn-sm">+ New Bill</a>
+        <button type="button" class="btn btn-primary btn-sm" data-modal-open="newBillModal">+ New Bill</button>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -43,5 +43,49 @@
         </table>
     </div>
     {% include "partials/pagination.html" %}
+</div>
+
+<!-- New Bill Modal -->
+<div class="app-modal-backdrop" id="newBillModal" role="dialog" aria-modal="true" aria-labelledby="newBillModalTitle" aria-hidden="true">
+    <div class="app-modal-dialog app-modal-lg">
+        <div class="app-modal-header">
+            <h2 class="app-modal-title" id="newBillModalTitle">Create New Bill</h2>
+            <button type="button" class="btn-close btn-sm" data-modal-close aria-label="Close"></button>
+        </div>
+        <div class="app-modal-body">
+            <form method="post" action="{% url 'bill_create' %}" novalidate>
+                {% csrf_token %}
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-md-5">
+                        <label for="{{ bill_form.customer.id_for_label }}" class="form-label">Customer</label>
+                        {{ bill_form.customer }}
+                    </div>
+                    <div class="col-12 col-md-7">
+                        <label for="{{ bill_form.diagnosis.id_for_label }}" class="form-label">Diagnosis (optional)</label>
+                        {{ bill_form.diagnosis }}
+                    </div>
+                </div>
+                <div class="mb-2 fw-semibold">Product Line</div>
+                <div class="row g-2 mb-3">
+                    <div class="col-8">
+                        <select name="product_id" class="form-select" required>
+                            <option value="">Select product...</option>
+                            {% for p in available_products %}
+                                <option value="{{ p.pk }}">{{ p.name }} (&#8377;{{ p.mrp|floatformat:2 }} | Stock: {{ p.stock_count }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <input type="number" name="quantity" class="form-control" min="1" placeholder="Quantity" required>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{% url 'bill_create' %}" class="btn btn-outline-secondary btn-sm">Multi-line Page</a>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-close>Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Create Bill</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 {% endblock %}

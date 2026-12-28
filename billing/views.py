@@ -95,6 +95,7 @@ def products(request):
         'per_page': per_page,
         'query': query,
         'low_stock_threshold': LOW_STOCK_THRESHOLD,
+        'product_form': ProductForm(),
     })
 
 
@@ -180,6 +181,7 @@ def customers(request):
         'page_obj': page_obj,
         'per_page': per_page,
         'query': query,
+        'customer_form': CustomerForm(),
     })
 
 
@@ -308,6 +310,8 @@ def billing_view(request):
         'bills': page_obj,
         'page_obj': page_obj,
         'per_page': per_page,
+        'bill_form': BillCreateForm(),
+        'available_products': Product.objects.filter(stock_count__gt=0).order_by('name'),
     })
 
 
@@ -429,6 +433,7 @@ def field_sales(request):
         'page_obj': page_obj,
         'per_page': per_page,
         'person_form': person_form,
+        'available_products': Product.objects.filter(stock_count__gt=0).order_by('name'),
     })
 
 

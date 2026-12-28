@@ -9,7 +9,7 @@
                 <a href="{% url 'products' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
             {% endif %}
         </form>
-        <a href="{% url 'product_add' %}" class="btn btn-primary btn-sm">+ Add Product</a>
+        <button type="button" class="btn btn-primary btn-sm" data-modal-open="addProductModal">+ Add Product</button>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -50,5 +50,50 @@
         </table>
     </div>
     {% include "partials/pagination.html" %}
+</div>
+
+<!-- Add Product Modal -->
+<div class="app-modal-backdrop" id="addProductModal" role="dialog" aria-modal="true" aria-labelledby="addProductModalTitle" aria-hidden="true">
+    <div class="app-modal-dialog app-modal-md">
+        <div class="app-modal-header">
+            <h2 class="app-modal-title" id="addProductModalTitle">Add Product</h2>
+            <button type="button" class="btn-close btn-sm" data-modal-close aria-label="Close"></button>
+        </div>
+        <div class="app-modal-body">
+            <form method="post" action="{% url 'product_add' %}" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="{{ product_form.name.id_for_label }}" class="form-label">Product Name</label>
+                    {{ product_form.name }}
+                </div>
+                <div class="mb-3">
+                    <label for="{{ product_form.description.id_for_label }}" class="form-label">Description</label>
+                    {{ product_form.description }}
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label for="{{ product_form.mrp.id_for_label }}" class="form-label">MRP (&#8377;)</label>
+                        {{ product_form.mrp }}
+                    </div>
+                    <div class="col-6">
+                        <label for="{{ product_form.purchase_rate.id_for_label }}" class="form-label">Purchase Rate (&#8377;)</label>
+                        {{ product_form.purchase_rate }}
+                    </div>
+                    <div class="col-6">
+                        <label for="{{ product_form.dealer_rate.id_for_label }}" class="form-label">Dealer Rate (&#8377;)</label>
+                        {{ product_form.dealer_rate }}
+                    </div>
+                    <div class="col-6">
+                        <label for="{{ product_form.stock_count.id_for_label }}" class="form-label">Stock Count</label>
+                        {{ product_form.stock_count }}
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-close>Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 {% endblock %}
