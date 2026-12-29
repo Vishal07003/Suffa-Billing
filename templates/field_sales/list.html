@@ -118,23 +118,32 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="row g-2 mb-3">
-                    <div class="col-8">
-                        <label class="form-label">Product</label>
-                        <select name="product_id" class="form-select" required>
-                            <option value="">Select product...</option>
-                            {% for p in available_products %}
-                                <option value="{{ p.pk }}">{{ p.name }} (Stock: {{ p.stock_count }})</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-4">
-                        <label class="form-label">Stock Out Qty</label>
-                        <input type="number" name="stock_out" class="form-control" min="1" placeholder="Qty" required>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold" style="font-size: 14px;">Product Lines</span>
+                    <button type="button" id="modalAddFsLine" class="btn btn-outline-secondary btn-sm">
+                        <i data-lucide="plus" style="width:15px;height:15px;"></i>
+                        <span>Add Line</span>
+                    </button>
+                </div>
+                <div id="modalFsLines" class="mb-3">
+                    <div class="row g-2 mb-2 align-items-center modal-fs-row">
+                        <div class="col-7 col-md-8">
+                            <select name="product_id" class="form-select form-select-sm" required>
+                                <option value="">Select product...</option>
+                                {% for p in available_products %}
+                                    <option value="{{ p.pk }}">{{ p.name }} (Stock: {{ p.stock_count }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-3">
+                            <input type="number" name="stock_out" class="form-control form-control-sm" min="1" placeholder="Qty" required>
+                        </div>
+                        <div class="col-2 col-md-1 d-flex justify-content-end">
+                            <button type="button" class="btn btn-outline-danger btn-sm w-100 modal-remove-fs-line" title="Remove" aria-label="Remove line">&times;</button>
+                        </div>
                     </div>
                 </div>
                 <div class="d-flex justify-content-end gap-2">
-                    <a href="{% url 'field_sale_create' %}" class="btn btn-outline-secondary btn-sm">Multi-line Page</a>
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-close>Cancel</button>
                     <button type="submit" class="btn btn-primary btn-sm">Save Stock Out</button>
                 </div>
@@ -142,4 +151,29 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const container = document.getElementById('modalFsLines');
+    const addBtn = document.getElementById('modalAddFsLine');
+    if (!container || !addBtn) return;
+
+    const templateRow = container.querySelector('.modal-fs-row').cloneNode(true);
+
+    addBtn.addEventListener('click', function () {
+        const clone = templateRow.cloneNode(true);
+        clone.querySelector('select').value = '';
+        clone.querySelector('input').value = '';
+        container.appendChild(clone);
+    });
+
+    container.addEventListener('click', function (e) {
+        if (e.target.classList.contains('modal-remove-fs-line')) {
+            if (container.querySelectorAll('.modal-fs-row').length > 1) {
+                e.target.closest('.modal-fs-row').remove();
+            }
+        }
+    });
+});
+</script>
 {% endblock %}

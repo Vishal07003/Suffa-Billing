@@ -53,13 +53,8 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link d-flex align-items-center gap-2 {% if active_nav == 'stock_details' %}active{% endif %}" href="{% url 'stock_details' %}">
-                            <i data-lucide="boxes" style="width:16px;height:16px;"></i><span>Stock Details</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link d-flex align-items-center gap-2 {% if active_nav == 'stock_supply' %}active{% endif %}" href="{% url 'stock_supply' %}">
-                            <i data-lucide="truck" style="width:16px;height:16px;"></i><span>Stock Supply</span>
+                        <a class="nav-link d-flex align-items-center gap-2 {% if active_nav == 'stock_details' or active_nav == 'stock_supply' %}active{% endif %}" href="{% url 'stock_details' %}">
+                            <i data-lucide="boxes" style="width:18px;height:18px;"></i><span>Stock Details</span>
                         </a>
                     </li>
                     <li class="nav-item">

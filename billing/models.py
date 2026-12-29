@@ -416,11 +416,13 @@ class StockMovement(models.Model):
     TYPE_FIELD_OUT = 'field_out'
     TYPE_FIELD_RETURN = 'field_return'
     TYPE_SUPPLY_OUT = 'supply_out'
+    TYPE_ADJUSTMENT = 'adjustment'
     TYPE_CHOICES = [
         (TYPE_BILL_OUT, 'Bill Sale'),
         (TYPE_FIELD_OUT, 'Field Sale Stock Out'),
         (TYPE_FIELD_RETURN, 'Field Sale Return'),
         (TYPE_SUPPLY_OUT, 'Stock Supply Out'),
+        (TYPE_ADJUSTMENT, 'Stock Adjustment'),
     ]
 
     product = models.ForeignKey(

@@ -31,6 +31,7 @@ from .models import (
     StockSupply,
 )
 from .services import (
+    adjust_stock,
     create_bill,
     create_field_sale,
     create_stock_supply,
@@ -419,14 +420,39 @@ def bill_detail(request, pk):
 
 
 @login_required
+def stock_adjust(request):
+    if request.method == 'POST':
+        product_id = request.POST.get('product')
+        actual_stock = request.POST.get('actual_stock')
+        reason = request.POST.get('reason', '')
+        product = get_object_or_404(Product, pk=product_id)
+        try:
+            movement = adjust_stock(
+                product=product,
+                actual_stock=actual_stock,
+                reason=reason,
+            )
+            messages.success(request, f'Stock adjusted for {product.name} ({movement.quantity:+d}).')
+        except (ValueError, TypeError, ValidationError) as exc:
+            msg = '; '.join(exc.messages) if isinstance(exc, ValidationError) else 'Invalid stock quantity.'
+            messages.error(request, msg)
+    return redirect('stock_details')
+
+
+@login_required
 def stock_details(request):
     product_list = Product.objects.all()
+    supplies = StockSupply.objects.select_related('product', 'shop').all()[:15]
     movements_qs = StockMovement.objects.select_related('product').all()
     page_obj, per_page = _paginate_queryset(request, movements_qs)
     return render(request, 'stock/details.html', {
         'page_title': 'Stock Details',
         'active_nav': 'stock_details',
         'products': product_list,
+        'supplies': supplies,
+        'shops': Shop.objects.all(),
+        'shop_form': ShopForm(),
+        'supply_form': StockSupplyForm(),
         'movements': page_obj,
         'page_obj': page_obj,
         'per_page': per_page,

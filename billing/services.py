@@ -263,3 +263,30 @@ def create_stock_supply(*, shop_name, shop_details, product, stock_required, sto
                 reference=f'SUP-{supply.pk}',
             )
         return supply
+
+
+def adjust_stock(*, product, actual_stock, reason):
+    """
+    Atomically adjust Product.stock_count to actual_stock and record a StockMovement audit entry.
+    Difference is calculated server-side. Negative stock is rejected.
+    """
+    actual = int(actual_stock)
+    reason_text = (reason or '').strip()
+    if actual < 0:
+        raise ValidationError('Actual stock quantity cannot be negative.')
+    if not reason_text:
+        raise ValidationError('Adjustment reason is required.')
+
+    with transaction.atomic():
+        fresh = Product.objects.get(pk=product.pk)
+        diff = actual - fresh.stock_count
+        if diff == 0:
+            raise ValidationError('Actual stock matches current stock; no adjustment needed.')
+
+        Product.objects.filter(pk=fresh.pk).update(stock_count=actual)
+        return StockMovement.objects.create(
+            product=fresh,
+            movement_type=StockMovement.TYPE_ADJUSTMENT,
+            quantity=diff,
+            reference=reason_text[:100],
+        )

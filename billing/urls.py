@@ -18,6 +18,7 @@ urlpatterns = [
     path('billing/add/', views.bill_create, name='bill_create'),
     path('billing/<int:pk>/', views.bill_detail, name='bill_detail'),
     path('stock/details/', views.stock_details, name='stock_details'),
+    path('stock/adjust/', views.stock_adjust, name='stock_adjust'),
     path('stock/supply/', views.stock_supply, name='stock_supply'),
     path('stock/shops/add/', views.shop_add, name='shop_add'),
     path('field-sales/', views.field_sales, name='field_sales'),
