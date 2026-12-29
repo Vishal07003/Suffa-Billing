@@ -368,34 +368,55 @@ def bill_create(request):
     products_qs = Product.objects.filter(stock_count__gt=0).order_by('name')
     initial_customer = request.GET.get('customer')
     form = BillCreateForm(request.POST or None, initial={'customer': initial_customer} if initial_customer else None)
+    bill_error = None
 
-    if request.method == 'POST' and form.is_valid():
-        product_ids = request.POST.getlist('product_id')
-        quantities = request.POST.getlist('quantity')
-        items = []
-        for pid, qty_str in zip(product_ids, quantities):
-            if not pid or not qty_str:
-                continue
-            try:
-                qty = int(qty_str)
-            except ValueError:
-                messages.error(request, 'Invalid quantity entered.')
-                items = []
-                break
-            if qty > 0:
-                product = get_object_or_404(Product, pk=pid)
-                items.append({'product': product, 'quantity': qty})
+    if request.method == 'POST':
+        if form.is_valid():
+            product_ids = request.POST.getlist('product_id')
+            quantities = request.POST.getlist('quantity')
+            items = []
+            for pid, qty_str in zip(product_ids, quantities):
+                if not pid or not qty_str:
+                    continue
+                try:
+                    qty = int(qty_str)
+                except ValueError:
+                    bill_error = 'Invalid quantity entered.'
+                    items = []
+                    break
+                if qty > 0:
+                    product = get_object_or_404(Product, pk=pid)
+                    items.append({'product': product, 'quantity': qty})
 
-        try:
-            bill = create_bill(
-                customer=form.cleaned_data['customer'],
-                diagnosis=form.cleaned_data['diagnosis'],
-                items=items,
-            )
-            messages.success(request, f'Bill {bill.bill_number} created successfully.')
-            return redirect('bill_detail', pk=bill.pk)
-        except ValidationError as exc:
-            messages.error(request, '; '.join(exc.messages))
+            if not bill_error:
+                try:
+                    bill = create_bill(
+                        customer=form.cleaned_data['customer'],
+                        diagnosis=form.cleaned_data['diagnosis'],
+                        items=items,
+                    )
+                    messages.success(request, f'Bill {bill.bill_number} created successfully.')
+                    return redirect('bill_detail', pk=bill.pk)
+                except ValidationError as exc:
+                    bill_error = '; '.join(exc.messages)
+
+        if request.POST.get('source') == 'modal':
+            bills = Bill.objects.select_related('customer').all()
+            page_obj, per_page = _paginate_queryset(request, bills)
+            return render(request, 'billing/list.html', {
+                'page_title': 'Billing',
+                'active_nav': 'billing',
+                'bills': page_obj,
+                'page_obj': page_obj,
+                'per_page': per_page,
+                'bill_form': form,
+                'bill_error': bill_error,
+                'available_products': products_qs,
+                'next_bill_number': generate_bill_number(),
+            })
+
+        if bill_error:
+            messages.error(request, bill_error)
 
     return render(request, 'billing/create.html', {
         'page_title': 'New Bill',

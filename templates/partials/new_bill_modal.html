@@ -1,5 +1,5 @@
 <!-- Shared Reusable POS-Style New Bill Modal -->
-<div class="app-modal-backdrop" id="newBillModal" role="dialog" aria-modal="true" aria-labelledby="newBillModalTitle" aria-hidden="true">
+<div class="app-modal-backdrop" id="newBillModal" role="dialog" aria-modal="true" aria-labelledby="newBillModalTitle" aria-hidden="true" {% if bill_form.errors or bill_error %}data-auto-open="true"{% endif %}>
     <div class="app-modal-dialog" style="max-width: 1020px;">
         <div class="app-modal-header">
             <h2 class="app-modal-title" id="newBillModalTitle">Create New Bill</h2>
@@ -8,6 +8,10 @@
         <div class="app-modal-body">
             <form method="post" action="{% url 'bill_create' %}" id="newBillModalForm" novalidate>
                 {% csrf_token %}
+                <input type="hidden" name="source" value="modal">
+                {% if bill_error %}
+                    <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">{{ bill_error }}</div>
+                {% endif %}
                 <div class="row g-4">
                     <!-- Left: Customer, Diagnosis & Product Lines -->
                     <div class="col-12 col-lg-8">
@@ -15,6 +19,7 @@
                             <div class="col-12 col-md-7">
                                 <label for="{{ bill_form.customer.id_for_label }}" class="form-label">Customer</label>
                                 {{ bill_form.customer }}
+                                {% for error in bill_form.customer.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
                             </div>
                             <div class="col-12 col-md-5">
                                 <label class="form-label">Bill Number</label>
