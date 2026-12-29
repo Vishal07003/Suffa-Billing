@@ -120,11 +120,10 @@ def create_bill(*, customer, diagnosis, items, bill_number=None):
         bill.total_amount = total
         bill.save(update_fields=['total_amount'])
 
-        if bill.diagnosis:
-            CustomerVisit.objects.create(
-                customer=customer,
-                diagnosis=bill.diagnosis,
-            )
+        CustomerVisit.objects.create(
+            customer=customer,
+            diagnosis=bill.diagnosis or f'Bill {bill.bill_number}',
+        )
 
         return bill
 
