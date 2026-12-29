@@ -51,7 +51,10 @@
         <div class="card h-100">
             <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
                 <span>Recent Bills</span>
-                <button type="button" class="btn btn-primary btn-sm" data-modal-open="newBillModal">+ New Bill</button>
+                <div class="d-flex align-items-center gap-3">
+                    <a href="{% url 'billing' %}" class="small text-decoration-none fw-medium">View All</a>
+                    <button type="button" class="btn btn-primary btn-sm" data-modal-open="newBillModal">+ New Bill</button>
+                </div>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -110,6 +113,44 @@
                 {% endfor %}
             </div>
         </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="card mt-3">
+    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+        <span>Recent Activity</span>
+        <a href="{% url 'stock_movements' %}" class="small text-decoration-none fw-medium">View All</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Date / Time</th>
+                    <th>Activity Type</th>
+                    <th>Product</th>
+                    <th>Reference</th>
+                    <th class="text-end">Quantity</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in recent_activities %}
+                    <tr>
+                        <td class="text-muted">{{ m.created_at|date:"d M Y, H:i" }}</td>
+                        <td>{{ m.get_movement_type_display }}</td>
+                        <td class="fw-medium">{{ m.product.name }}</td>
+                        <td class="text-muted">{{ m.reference|default:"-" }}</td>
+                        <td class="text-end fw-semibold {% if m.quantity < 0 %}text-danger{% else %}text-success{% endif %}">{{ m.quantity }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5" class="p-0">
+                            {% include "partials/empty_state.html" with icon="history" title="No Recent Activity" message="Stock and billing activity will appear here automatically." %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 </div>
 

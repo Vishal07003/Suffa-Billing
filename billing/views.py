@@ -70,6 +70,7 @@ def dashboard(request):
 
     low_stock_items = Product.objects.filter(stock_count__lte=LOW_STOCK_THRESHOLD).order_by('stock_count', 'name')
     recent_bills = Bill.objects.select_related('customer').all()[:5]
+    recent_activities = StockMovement.objects.select_related('product').all()[:5]
 
     return render(request, 'dashboard/index.html', {
         'page_title': 'Dashboard',
@@ -80,6 +81,7 @@ def dashboard(request):
         'low_stock_count': low_stock_items.count(),
         'low_stock_items': low_stock_items[:5],
         'recent_bills': recent_bills,
+        'recent_activities': recent_activities,
         'bill_count': Bill.objects.count(),
         'bill_form': BillCreateForm(),
         'available_products': Product.objects.filter(stock_count__gt=0).order_by('name'),
