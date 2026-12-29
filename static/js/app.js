@@ -139,6 +139,16 @@ document.addEventListener('DOMContentLoaded', function () {
         }, duration);
     });
 
+    // Global Phone Number Input Guard (digits only, max 10 digits, paste-safe)
+    document.querySelectorAll('input[type="tel"]').forEach(function (input) {
+        input.addEventListener('input', function () {
+            const cleaned = input.value.replace(/\D/g, '').slice(0, 10);
+            if (input.value !== cleaned) {
+                input.value = cleaned;
+            }
+        });
+    });
+
     // Global Flash Alerts: auto-dismiss after 4s and manual close
     function dismissAlert(alertEl) {
         if (!alertEl || alertEl.classList.contains('is-hiding')) return;
