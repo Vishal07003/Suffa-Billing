@@ -70,6 +70,7 @@ html, body {
 
 .sidebar-brand {
     height: var(--header-height);
+    flex-shrink: 0;
     padding: 0 20px;
     border-bottom: 1px solid var(--border-color);
     display: flex;
@@ -149,6 +150,7 @@ html, body {
 
 .topbar {
     height: var(--header-height);
+    flex-shrink: 0;
     background-color: var(--bg-card);
     border-bottom: 1px solid var(--border-color);
     padding: 0 var(--content-padding);
@@ -471,6 +473,45 @@ textarea.form-control {
 .app-modal-body {
     padding: 20px;
     overflow-y: auto;
+}
+
+/* Desktop Fixed Sidebar + Independent Main Content Scrolling (Hidden Scrollbars) */
+@media (min-width: 768px) {
+    html, body {
+        overflow: hidden;
+    }
+
+    .app-wrapper {
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    .sidebar {
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    .sidebar-nav {
+        flex: 1;
+        overflow-y: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .sidebar-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .main-content {
+        height: 100vh;
+        overflow-y: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .main-content::-webkit-scrollbar {
+        display: none;
+    }
 }
 
 /* Responsive */
