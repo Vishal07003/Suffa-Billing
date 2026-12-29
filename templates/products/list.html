@@ -3,10 +3,22 @@
 {% block content %}
 <div class="card">
     <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2 py-3 px-3">
-        <form method="get" class="d-flex gap-2" style="max-width: 340px; width: 100%;">
-            <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Search product...">
-            {% if query %}
-                <a href="{% url 'products' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+        <form method="get" class="d-flex gap-2 flex-wrap align-items-center">
+            <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" style="width: 210px;" placeholder="Search product...">
+            <button type="submit" class="btn btn-primary btn-sm">Search</button>
+            <select name="stock_status" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                <option value="">All Stock</option>
+                <option value="in_stock" {% if stock_status == 'in_stock' %}selected{% endif %}>In Stock</option>
+                <option value="low_stock" {% if stock_status == 'low_stock' %}selected{% endif %}>Low Stock</option>
+                <option value="out_of_stock" {% if stock_status == 'out_of_stock' %}selected{% endif %}>Out of Stock</option>
+            </select>
+            <select name="sort" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                <option value="name" {% if sort == 'name' %}selected{% endif %}>Sort: Name</option>
+                <option value="mrp" {% if sort == 'mrp' %}selected{% endif %}>Sort: MRP</option>
+                <option value="stock_count" {% if sort == 'stock_count' %}selected{% endif %}>Sort: Stock</option>
+            </select>
+            {% if query or stock_status or sort != 'name' %}
+                <a href="{% url 'products' %}" class="btn btn-outline-secondary btn-sm">Clear Filters</a>
             {% endif %}
         </form>
         <button type="button" class="btn btn-primary btn-sm" data-modal-open="addProductModal">+ Add Product</button>

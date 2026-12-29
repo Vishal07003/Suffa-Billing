@@ -8,6 +8,7 @@
     <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2 py-3 px-3">
         <form method="get" class="d-flex gap-2 flex-wrap align-items-center">
             <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" style="width: 240px;" placeholder="Search product or reference...">
+            <button type="submit" class="btn btn-primary btn-sm">Search</button>
             <select name="type" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
                 <option value="">All Types</option>
                 {% for val, label in movement_types %}

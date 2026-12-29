@@ -92,9 +92,23 @@ def dashboard(request):
 @login_required
 def products(request):
     query = request.GET.get('q', '').strip()
+    stock_status = request.GET.get('stock_status', '').strip()
+    sort = request.GET.get('sort', 'name').strip()
     product_list = Product.objects.all()
     if query:
         product_list = product_list.filter(Q(name__icontains=query) | Q(description__icontains=query))
+    if stock_status == 'out_of_stock':
+        product_list = product_list.filter(stock_count=0)
+    elif stock_status == 'low_stock':
+        product_list = product_list.filter(stock_count__gt=0, stock_count__lte=LOW_STOCK_THRESHOLD)
+    elif stock_status == 'in_stock':
+        product_list = product_list.filter(stock_count__gt=LOW_STOCK_THRESHOLD)
+    sort_map = {
+        'name': ('name', 'id'),
+        'mrp': ('mrp', 'id'),
+        'stock_count': ('stock_count', 'id'),
+    }
+    product_list = product_list.order_by(*sort_map.get(sort, ('name', 'id')))
     page_obj, per_page = _paginate_queryset(request, product_list)
     return render(request, 'products/list.html', {
         'page_title': 'Products',
@@ -103,6 +117,8 @@ def products(request):
         'page_obj': page_obj,
         'per_page': per_page,
         'query': query,
+        'stock_status': stock_status,
+        'sort': sort,
         'low_stock_threshold': LOW_STOCK_THRESHOLD,
         'product_form': ProductForm(),
     })
@@ -174,14 +190,19 @@ def product_delete(request, pk):
 @login_required
 def customers(request):
     query = request.GET.get('q', '').strip()
+    sort = request.GET.get('sort', 'name').strip()
     customer_list = Customer.objects.annotate(
         visit_count=Count('visits', distinct=True),
         last_visit=Max('visits__visit_date'),
         total_billed=Sum('bills__total_amount'),
         total_paid=Sum('bills__paid_amount'),
-    ).order_by('name', 'id')
+    )
     if query:
         customer_list = customer_list.filter(Q(name__icontains=query) | Q(number__icontains=query))
+    if sort == 'latest':
+        customer_list = customer_list.order_by('-created_at', '-id')
+    else:
+        customer_list = customer_list.order_by('name', 'id')
     page_obj, per_page = _paginate_queryset(request, customer_list)
     return render(request, 'customers/list.html', {
         'page_title': 'Customers',
@@ -190,6 +211,7 @@ def customers(request):
         'page_obj': page_obj,
         'per_page': per_page,
         'query': query,
+        'sort': sort,
         'customer_form': CustomerForm(),
     })
 
@@ -351,7 +373,13 @@ def customer_visit_add(request, pk):
 
 @login_required
 def billing_view(request):
+    query = request.GET.get('q', '').strip()
+    status_filter = request.GET.get('status', '').strip()
     bills = Bill.objects.select_related('customer').all()
+    if query:
+        bills = bills.filter(Q(bill_number__icontains=query) | Q(customer__name__icontains=query))
+    if status_filter in (Bill.STATUS_PENDING, Bill.STATUS_PARTIAL, Bill.STATUS_PAID):
+        bills = bills.filter(status=status_filter)
     page_obj, per_page = _paginate_queryset(request, bills)
     return render(request, 'billing/list.html', {
         'page_title': 'Billing',
@@ -359,6 +387,8 @@ def billing_view(request):
         'bills': page_obj,
         'page_obj': page_obj,
         'per_page': per_page,
+        'query': query,
+        'status_filter': status_filter,
         'bill_form': BillCreateForm(),
         'available_products': Product.objects.filter(stock_count__gt=0).order_by('name'),
         'next_bill_number': generate_bill_number(),
@@ -568,8 +598,13 @@ def stock_supply(request):
 
 @login_required
 def field_sales(request):
+    query = request.GET.get('q', '').strip()
     sales_people = FieldSalesPerson.objects.all()
     sales_qs = FieldSale.objects.select_related('sales_person').prefetch_related('items__product').all()
+    if query:
+        sales_qs = sales_qs.filter(
+            Q(sales_person__name__icontains=query) | Q(items__product__name__icontains=query)
+        ).distinct()
     page_obj, per_page = _paginate_queryset(request, sales_qs)
     person_form = FieldSalesPersonForm()
     return render(request, 'field_sales/list.html', {
@@ -579,6 +614,7 @@ def field_sales(request):
         'sales': page_obj,
         'page_obj': page_obj,
         'per_page': per_page,
+        'query': query,
         'person_form': person_form,
         'available_products': Product.objects.filter(stock_count__gt=0).order_by('name'),
     })
@@ -605,6 +641,48 @@ def field_sales_person_add(request):
             'person_form': form,
             'available_products': Product.objects.filter(stock_count__gt=0).order_by('name'),
         })
+    return redirect('field_sales')
+
+
+@login_required
+def field_sales_person_edit(request, pk):
+    person = get_object_or_404(FieldSalesPerson, pk=pk)
+    if request.method == 'POST':
+        form = FieldSalesPersonForm(request.POST, instance=person)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Field sales person updated.')
+            return redirect('field_sales')
+        sales_people = FieldSalesPerson.objects.all()
+        sales_qs = FieldSale.objects.select_related('sales_person').prefetch_related('items__product').all()
+        page_obj, per_page = _paginate_queryset(request, sales_qs)
+        return render(request, 'field_sales/list.html', {
+            'page_title': 'Field Sales',
+            'active_nav': 'field_sales',
+            'sales_people': sales_people,
+            'sales': page_obj,
+            'page_obj': page_obj,
+            'per_page': per_page,
+            'person_form': FieldSalesPersonForm(),
+            'edit_person_form': form,
+            'edit_person': person,
+            'available_products': Product.objects.filter(stock_count__gt=0).order_by('name'),
+        })
+    return redirect('field_sales')
+
+
+@login_required
+def field_sales_person_delete(request, pk):
+    person = get_object_or_404(FieldSalesPerson, pk=pk)
+    if request.method == 'POST':
+        try:
+            person.delete()
+            messages.success(request, 'Field sales person deleted.')
+        except ProtectedError:
+            messages.error(
+                request,
+                'Cannot delete this field sales person because historical field sale records exist.',
+            )
     return redirect('field_sales')
 
 
@@ -680,7 +758,15 @@ def payments(request):
     else:
         form = PaymentForm()
 
+    query = request.GET.get('q', '').strip()
+    status_filter = request.GET.get('status', '').strip()
     payment_list = Payment.objects.select_related('customer', 'bill').all()
+    if query:
+        payment_list = payment_list.filter(
+            Q(bill__bill_number__icontains=query) | Q(customer__name__icontains=query)
+        )
+    if status_filter in (Payment.STATUS_PENDING, Payment.STATUS_PARTIAL, Payment.STATUS_PAID):
+        payment_list = payment_list.filter(bill__status=status_filter)
     page_obj, per_page = _paginate_queryset(request, payment_list)
     return render(request, 'payments/list.html', {
         'page_title': 'Payments',
@@ -689,4 +775,6 @@ def payments(request):
         'payments': page_obj,
         'page_obj': page_obj,
         'per_page': per_page,
+        'query': query,
+        'status_filter': status_filter,
     })

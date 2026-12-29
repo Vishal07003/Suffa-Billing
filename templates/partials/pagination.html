@@ -1,50 +1,70 @@
 {% if page_obj and page_obj.paginator.count > 0 %}
-<div class="card-footer bg-white border-top d-flex justify-content-between align-items-center flex-wrap gap-2 py-2 px-3">
-    <div class="small text-muted">
-        Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}
-    </div>
+<div class="card-footer bg-white border-top py-2 px-3">
+    <!-- Top row: count on left, rows selector on right -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 {% if page_obj.paginator.num_pages > 1 %}mb-2{% endif %}">
+        <div class="small text-muted">
+            Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} record{{ page_obj.paginator.count|pluralize }}
+        </div>
 
-    <div class="d-flex align-items-center flex-wrap gap-2">
-        <form method="get" class="d-inline-flex align-items-center">
+        <form method="get" class="d-inline-flex align-items-center gap-2">
             {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
-            <select name="per_page" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()" aria-label="Records per page">
+            {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+            {% if movement_type %}<input type="hidden" name="type" value="{{ movement_type }}">{% endif %}
+            <input type="hidden" name="page" value="1">
+            <label class="small text-muted mb-0" for="perPageSelect">Rows:</label>
+            <select name="per_page" id="perPageSelect" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()" aria-label="Rows per page">
                 <option value="10" {% if per_page == 10 %}selected{% endif %}>10 / page</option>
                 <option value="20" {% if per_page == 20 %}selected{% endif %}>20 / page</option>
                 <option value="50" {% if per_page == 50 %}selected{% endif %}>50 / page</option>
             </select>
         </form>
+    </div>
 
-        {% if page_obj.paginator.num_pages > 1 %}
+    <!-- Bottom row: right-aligned page navigation -->
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="d-flex justify-content-end">
         <nav aria-label="Page navigation">
-            <ul class="pagination pagination-sm mb-0">
+            <ul class="pagination pagination-sm mb-0 flex-wrap gap-1">
                 <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
                     {% if page_obj.has_previous %}
-                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&per_page={{ per_page }}{% if query %}&q={{ query|urlencode }}{% endif %}">Previous</a>
+                        <a class="page-link rounded" href="?page={{ page_obj.previous_page_number }}&per_page={{ per_page }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if status_filter %}&status={{ status_filter|urlencode }}{% endif %}{% if movement_type %}&type={{ movement_type|urlencode }}{% endif %}" aria-label="Previous">
+                            <i data-lucide="chevron-left" style="width:14px;height:14px;"></i>
+                        </a>
                     {% else %}
-                        <span class="page-link">Previous</span>
+                        <span class="page-link rounded text-muted" aria-hidden="true">
+                            <i data-lucide="chevron-left" style="width:14px;height:14px;"></i>
+                        </span>
                     {% endif %}
                 </li>
 
                 {% for num in page_obj.paginator.page_range %}
-                    {% if num == page_obj.number %}
-                        <li class="page-item active" aria-current="page"><span class="page-link">{{ num }}</span></li>
-                    {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
-                        <li class="page-item">
-                            <a class="page-link" href="?page={{ num }}&per_page={{ per_page }}{% if query %}&q={{ query|urlencode }}{% endif %}">{{ num }}</a>
+                    {% if num == 1 or num == page_obj.paginator.num_pages or num >= page_obj.number|add:'-1' and num <= page_obj.number|add:'1' %}
+                        <li class="page-item {% if num == page_obj.number %}active{% endif %}" {% if num == page_obj.number %}aria-current="page"{% endif %}>
+                            {% if num == page_obj.number %}
+                                <span class="page-link rounded">{{ num }}</span>
+                            {% else %}
+                                <a class="page-link rounded" href="?page={{ num }}&per_page={{ per_page }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if status_filter %}&status={{ status_filter|urlencode }}{% endif %}{% if movement_type %}&type={{ movement_type|urlencode }}{% endif %}">{{ num }}</a>
+                            {% endif %}
                         </li>
+                    {% elif num == page_obj.number|add:'-2' or num == page_obj.number|add:'2' %}
+                        <li class="page-item disabled"><span class="page-link border-0 bg-transparent">&hellip;</span></li>
                     {% endif %}
                 {% endfor %}
 
                 <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
                     {% if page_obj.has_next %}
-                        <a class="page-link" href="?page={{ page_obj.next_page_number }}&per_page={{ per_page }}{% if query %}&q={{ query|urlencode }}{% endif %}">Next</a>
+                        <a class="page-link rounded" href="?page={{ page_obj.next_page_number }}&per_page={{ per_page }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if status_filter %}&status={{ status_filter|urlencode }}{% endif %}{% if movement_type %}&type={{ movement_type|urlencode }}{% endif %}" aria-label="Next">
+                            <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+                        </a>
                     {% else %}
-                        <span class="page-link">Next</span>
+                        <span class="page-link rounded text-muted" aria-hidden="true">
+                            <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+                        </span>
                     {% endif %}
                 </li>
             </ul>
         </nav>
-        {% endif %}
     </div>
+    {% endif %}
 </div>
 {% endif %}
