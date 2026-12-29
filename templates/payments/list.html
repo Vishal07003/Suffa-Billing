@@ -10,26 +10,28 @@
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th>Date</th>
-                    <th>Customer</th>
                     <th>Bill #</th>
+                    <th>Customer</th>
+                    <th class="text-end">Bill Total</th>
+                    <th class="text-end">Paid Amount</th>
+                    <th class="text-end">Balance</th>
                     <th>Status</th>
-                    <th>Reference</th>
-                    <th class="text-end">Amount</th>
+                    <th>Date</th>
                 </tr>
             </thead>
             <tbody>
                 {% for p in payments %}
                     <tr>
-                        <td class="text-muted">{{ p.created_at|date:"d M Y" }}</td>
-                        <td class="fw-medium">{{ p.customer.name }}</td>
-                        <td><a href="{% url 'bill_detail' p.bill.pk %}" class="text-decoration-none">{{ p.bill.bill_number }}</a></td>
-                        <td><span class="badge-status-{{ p.status }}">{{ p.get_status_display }}</span></td>
-                        <td class="text-muted">{{ p.reference|default:"-" }}</td>
+                        <td class="fw-medium"><a href="{% url 'bill_detail' p.bill.pk %}" class="text-decoration-none">{{ p.bill.bill_number }}</a></td>
+                        <td>{{ p.customer.name }}</td>
+                        <td class="text-end">&#8377;{{ p.bill.total_amount|floatformat:2 }}</td>
                         <td class="text-end fw-medium">&#8377;{{ p.amount|floatformat:2 }}</td>
+                        <td class="text-end {% if p.bill.balance_due > 0 %}text-danger{% endif %}">&#8377;{{ p.bill.balance_due|floatformat:2 }}</td>
+                        <td><span class="badge-status-{{ p.status }}">{{ p.get_status_display }}</span></td>
+                        <td class="text-muted">{{ p.created_at|date:"d M Y" }}</td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="6" class="text-center text-muted py-4">No payments recorded yet.</td></tr>
+                    <tr><td colspan="7" class="text-center text-muted py-4">No payments recorded yet.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -47,13 +49,52 @@
         <div class="app-modal-body">
             <form method="post" novalidate>
                 {% csrf_token %}
-                {% for field in form %}
-                    <div class="mb-3">
-                        <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
-                        {{ field }}
-                        {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                <div class="mb-3">
+                    <label for="{{ form.bill.id_for_label }}" class="form-label">Select Bill</label>
+                    <select name="{{ form.bill.html_name }}" id="{{ form.bill.id_for_label }}" class="form-select" required>
+                        <option value="" data-total="0" data-paid="0" data-balance="0">Choose a bill...</option>
+                        {% for b in form.bill.field.queryset %}
+                            <option
+                                value="{{ b.pk }}"
+                                data-total="{{ b.total_amount }}"
+                                data-paid="{{ b.paid_amount }}"
+                                data-balance="{{ b.balance_due }}"
+                                {% if form.bill.value|stringformat:"s" == b.pk|stringformat:"s" %}selected{% endif %}
+                            >
+                                {{ b.bill_number }} – {{ b.customer.name }} (Bal: &#8377;{{ b.balance_due|floatformat:2 }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% for error in form.bill.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+
+                <div class="bg-light border rounded p-3 mb-3 small" id="paymentBillSummary">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Bill Total</span>
+                        <span class="fw-medium" id="paySummaryTotal">&#8377;0.00</span>
                     </div>
-                {% endfor %}
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Previously Paid</span>
+                        <span class="fw-medium" id="paySummaryPaid">&#8377;0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Remaining Balance</span>
+                        <span class="fw-semibold text-danger" id="paySummaryBalance">&#8377;0.00</span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.amount.id_for_label }}" class="form-label">Payment Amount (&#8377;)</label>
+                    {{ form.amount }}
+                    {% for error in form.amount.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.reference.id_for_label }}" class="form-label">Reference (optional)</label>
+                    {{ form.reference }}
+                    {% for error in form.reference.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+
                 <div class="d-flex justify-content-end gap-2">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-close>Cancel</button>
                     <button type="submit" class="btn btn-primary btn-sm">Save Payment</button>
@@ -62,4 +103,24 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const billSelect = document.getElementById('{{ form.bill.id_for_label }}');
+    if (!billSelect) return;
+
+    function updatePaySummary() {
+        const opt = billSelect.options[billSelect.selectedIndex];
+        const total = parseFloat(opt ? (opt.getAttribute('data-total') || '0') : '0');
+        const paid = parseFloat(opt ? (opt.getAttribute('data-paid') || '0') : '0');
+        const balance = parseFloat(opt ? (opt.getAttribute('data-balance') || '0') : '0');
+        document.getElementById('paySummaryTotal').textContent = '\u20B9' + total.toFixed(2);
+        document.getElementById('paySummaryPaid').textContent = '\u20B9' + paid.toFixed(2);
+        document.getElementById('paySummaryBalance').textContent = '\u20B9' + balance.toFixed(2);
+    }
+
+    billSelect.addEventListener('change', updatePaySummary);
+    updatePaySummary();
+});
+</script>
 {% endblock %}

@@ -51,7 +51,7 @@
         <div class="card h-100">
             <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
                 <span>Recent Bills</span>
-                <a href="{% url 'bill_create' %}" class="btn btn-primary btn-sm">+ New Bill</a>
+                <button type="button" class="btn btn-primary btn-sm" data-modal-open="newBillModal">+ New Bill</button>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -110,4 +110,6 @@
         </div>
     </div>
 </div>
+
+{% include "partials/new_bill_modal.html" %}
 {% endblock %}

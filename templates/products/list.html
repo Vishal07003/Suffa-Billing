@@ -36,7 +36,18 @@
                             {{ product.stock_count }}
                         </td>
                         <td class="text-end text-nowrap">
-                            <a href="{% url 'product_edit' product.pk %}" class="text-decoration-none small fw-medium">Edit</a>
+                            <button
+                                type="button"
+                                class="btn btn-link btn-sm p-0 text-decoration-none fw-medium"
+                                data-edit-product-url="{% url 'product_edit' product.pk %}"
+                                data-delete-product-url="{% url 'product_delete' product.pk %}"
+                                data-name="{{ product.name }}"
+                                data-description="{{ product.description }}"
+                                data-mrp="{{ product.mrp }}"
+                                data-purchase-rate="{{ product.purchase_rate }}"
+                                data-dealer-rate="{{ product.dealer_rate }}"
+                                data-stock-count="{{ product.stock_count }}"
+                            >Edit</button>
                         </td>
                     </tr>
                 {% empty %}
@@ -91,6 +102,54 @@
                 <div class="d-flex justify-content-end gap-2">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-close>Cancel</button>
                     <button type="submit" class="btn btn-primary btn-sm">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Product Modal -->
+<div class="app-modal-backdrop" id="editProductModal" role="dialog" aria-modal="true" aria-labelledby="editProductModalTitle" aria-hidden="true">
+    <div class="app-modal-dialog app-modal-md">
+        <div class="app-modal-header">
+            <h2 class="app-modal-title" id="editProductModalTitle">Edit Product</h2>
+            <button type="button" class="btn-close btn-sm" data-modal-close aria-label="Close"></button>
+        </div>
+        <div class="app-modal-body">
+            <form method="post" id="editProductForm" action="" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="edit_product_name" class="form-label">Product Name</label>
+                    <input type="text" name="name" id="edit_product_name" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="edit_product_description" class="form-label">Description</label>
+                    <textarea name="description" id="edit_product_description" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label for="edit_product_mrp" class="form-label">MRP (&#8377;)</label>
+                        <input type="number" name="mrp" id="edit_product_mrp" class="form-control" step="0.01" min="0" required>
+                    </div>
+                    <div class="col-6">
+                        <label for="edit_product_purchase_rate" class="form-label">Purchase Rate (&#8377;)</label>
+                        <input type="number" name="purchase_rate" id="edit_product_purchase_rate" class="form-control" step="0.01" min="0" required>
+                    </div>
+                    <div class="col-6">
+                        <label for="edit_product_dealer_rate" class="form-label">Dealer Rate (&#8377;)</label>
+                        <input type="number" name="dealer_rate" id="edit_product_dealer_rate" class="form-control" step="0.01" min="0" required>
+                    </div>
+                    <div class="col-6">
+                        <label for="edit_product_stock_count" class="form-label">Stock Count</label>
+                        <input type="number" name="stock_count" id="edit_product_stock_count" class="form-control" min="0" required>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <button type="button" class="btn btn-outline-danger btn-sm" id="editProductDeleteBtn" data-delete-url="" data-delete-name="">Delete Product</button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-close>Cancel</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                    </div>
                 </div>
             </form>
         </div>

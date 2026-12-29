@@ -77,6 +77,8 @@ def dashboard(request):
         'low_stock_items': low_stock_items[:5],
         'recent_bills': recent_bills,
         'bill_count': Bill.objects.count(),
+        'bill_form': BillCreateForm(),
+        'available_products': Product.objects.filter(stock_count__gt=0).order_by('name'),
     })
 
 

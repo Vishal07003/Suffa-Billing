@@ -23,7 +23,7 @@
         </div>
         <div class="d-flex gap-2">
             <a href="{% url 'customer_edit' customer.pk %}" class="btn btn-outline-secondary btn-sm">Edit</a>
-            <a href="{% url 'customer_delete' customer.pk %}" class="btn btn-outline-danger btn-sm">Delete</a>
+            <button type="button" class="btn btn-outline-danger btn-sm" data-delete-url="{% url 'customer_delete' customer.pk %}" data-delete-name="{{ customer.name }} ({{ customer.number }})">Delete</button>
             <a href="{% url 'bill_create' %}?customer={{ customer.pk }}" class="btn btn-primary btn-sm">+ Create Bill</a>
         </div>
     </div>

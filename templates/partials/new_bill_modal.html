@@ -1,0 +1,171 @@
+<!-- Shared Reusable POS-Style New Bill Modal -->
+<div class="app-modal-backdrop" id="newBillModal" role="dialog" aria-modal="true" aria-labelledby="newBillModalTitle" aria-hidden="true">
+    <div class="app-modal-dialog" style="max-width: 1020px;">
+        <div class="app-modal-header">
+            <h2 class="app-modal-title" id="newBillModalTitle">Create New Bill</h2>
+            <button type="button" class="btn-close btn-sm" data-modal-close aria-label="Close"></button>
+        </div>
+        <div class="app-modal-body">
+            <form method="post" action="{% url 'bill_create' %}" id="newBillModalForm" novalidate>
+                {% csrf_token %}
+                <div class="row g-4">
+                    <!-- Left: Customer, Diagnosis & Product Lines -->
+                    <div class="col-12 col-lg-8">
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-md-7">
+                                <label for="{{ bill_form.customer.id_for_label }}" class="form-label">Customer</label>
+                                {{ bill_form.customer }}
+                            </div>
+                            <div class="col-12 col-md-5">
+                                <label class="form-label">Bill Number</label>
+                                <input type="text" class="form-control bg-light" value="Auto-generated" readonly>
+                            </div>
+                            <div class="col-12">
+                                <label for="{{ bill_form.diagnosis.id_for_label }}" class="form-label">Diagnosis (optional)</label>
+                                {{ bill_form.diagnosis }}
+                            </div>
+                        </div>
+
+                        <div class="border-top pt-3 mb-2 d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold" style="font-size: 15px;">Product Lines</span>
+                            <button type="button" id="modalAddBillLine" class="btn btn-outline-secondary btn-sm">
+                                <i data-lucide="plus" style="width:15px;height:15px;"></i>
+                                <span>Add Line</span>
+                            </button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th style="width: 90px;">Qty</th>
+                                        <th class="text-end" style="width: 100px;">Rate</th>
+                                        <th class="text-end" style="width: 110px;">Total</th>
+                                        <th style="width: 44px;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="modalBillLines">
+                                    <tr class="modal-bill-row">
+                                        <td>
+                                            <select name="product_id" class="form-select form-select-sm bill-product-select" required>
+                                                <option value="" data-rate="0">Select product...</option>
+                                                {% for p in available_products %}
+                                                    <option value="{{ p.pk }}" data-rate="{{ p.mrp }}">{{ p.name }} (Stock: {{ p.stock_count }})</option>
+                                                {% endfor %}
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <input type="number" name="quantity" class="form-control form-control-sm bill-qty-input" min="1" value="1" required>
+                                        </td>
+                                        <td class="text-end small text-muted bill-row-rate">&#8377;0.00</td>
+                                        <td class="text-end small fw-semibold bill-row-total">&#8377;0.00</td>
+                                        <td class="text-end">
+                                            <button type="button" class="btn btn-outline-danger btn-sm modal-remove-line px-2" title="Remove">&times;</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Right: Summary Panel -->
+                    <div class="col-12 col-lg-4">
+                        <div class="card bg-light border p-3 h-100 d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="fw-semibold mb-3" style="font-size: 15px;">Bill Summary</div>
+                                <div class="d-flex justify-content-between mb-2 small">
+                                    <span class="text-muted">Total Quantity</span>
+                                    <span class="fw-medium" id="summaryTotalQty">0</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2 small">
+                                    <span class="text-muted">Subtotal</span>
+                                    <span class="fw-medium" id="summarySubtotal">&#8377;0.00</span>
+                                </div>
+                                <hr class="my-2">
+                                <div class="d-flex justify-content-between mb-3">
+                                    <span class="fw-semibold">Grand Total</span>
+                                    <span class="fw-bold fs-5" id="summaryGrandTotal">&#8377;0.00</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2 small">
+                                    <span class="text-muted">Paid Amount</span>
+                                    <span class="fw-medium">&#8377;0.00</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2 small">
+                                    <span class="text-muted">Pending Balance</span>
+                                    <span class="fw-semibold text-danger" id="summaryPending">&#8377;0.00</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mb-3 small">
+                                    <span class="text-muted">Payment Status</span>
+                                    <span class="badge-status-pending">Pending</span>
+                                </div>
+                            </div>
+                            <div class="d-grid gap-2 mt-3">
+                                <button type="submit" class="btn btn-primary">Save Bill</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-close>Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const container = document.getElementById('modalBillLines');
+    const addBtn = document.getElementById('modalAddBillLine');
+    if (!container || !addBtn) return;
+
+    const templateRow = container.querySelector('.modal-bill-row').cloneNode(true);
+
+    function recalcBillSummary() {
+        let totalQty = 0;
+        let grandTotal = 0;
+        container.querySelectorAll('.modal-bill-row').forEach(function (row) {
+            const select = row.querySelector('.bill-product-select');
+            const qtyInput = row.querySelector('.bill-qty-input');
+            const opt = select.options[select.selectedIndex];
+            const rate = parseFloat(opt ? (opt.getAttribute('data-rate') || '0') : '0');
+            const qty = Math.max(0, parseInt(qtyInput.value || '0', 10));
+            const lineTotal = select.value ? rate * qty : 0;
+
+            row.querySelector('.bill-row-rate').textContent = '\u20B9' + rate.toFixed(2);
+            row.querySelector('.bill-row-total').textContent = '\u20B9' + lineTotal.toFixed(2);
+
+            if (select.value) {
+                totalQty += qty;
+                grandTotal += lineTotal;
+            }
+        });
+        document.getElementById('summaryTotalQty').textContent = totalQty;
+        document.getElementById('summarySubtotal').textContent = '\u20B9' + grandTotal.toFixed(2);
+        document.getElementById('summaryGrandTotal').textContent = '\u20B9' + grandTotal.toFixed(2);
+        document.getElementById('summaryPending').textContent = '\u20B9' + grandTotal.toFixed(2);
+    }
+
+    addBtn.addEventListener('click', function () {
+        const clone = templateRow.cloneNode(true);
+        clone.querySelector('.bill-product-select').value = '';
+        clone.querySelector('.bill-qty-input').value = '1';
+        clone.querySelector('.bill-row-rate').textContent = '\u20B90.00';
+        clone.querySelector('.bill-row-total').textContent = '\u20B90.00';
+        container.appendChild(clone);
+    });
+
+    container.addEventListener('change', recalcBillSummary);
+    container.addEventListener('input', recalcBillSummary);
+
+    container.addEventListener('click', function (e) {
+        if (e.target.classList.contains('modal-remove-line')) {
+            if (container.querySelectorAll('.modal-bill-row').length > 1) {
+                e.target.closest('.modal-bill-row').remove();
+                recalcBillSummary();
+            }
+        }
+    });
+
+    recalcBillSummary();
+});
+</script>

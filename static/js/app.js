@@ -40,6 +40,50 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    // Edit Product Modal Trigger (prefills all 6 fields and wires Delete button)
+    document.querySelectorAll('[data-edit-product-url]').forEach(function (trigger) {
+        trigger.addEventListener('click', function () {
+            const modal = document.getElementById('editProductModal');
+            const form = document.getElementById('editProductForm');
+            if (!modal || !form) return;
+
+            form.action = trigger.getAttribute('data-edit-product-url');
+            document.getElementById('edit_product_name').value = trigger.getAttribute('data-name') || '';
+            document.getElementById('edit_product_description').value = trigger.getAttribute('data-description') || '';
+            document.getElementById('edit_product_mrp').value = trigger.getAttribute('data-mrp') || '';
+            document.getElementById('edit_product_purchase_rate').value = trigger.getAttribute('data-purchase-rate') || '';
+            document.getElementById('edit_product_dealer_rate').value = trigger.getAttribute('data-dealer-rate') || '';
+            document.getElementById('edit_product_stock_count').value = trigger.getAttribute('data-stock-count') || '';
+
+            const deleteBtn = document.getElementById('editProductDeleteBtn');
+            if (deleteBtn) {
+                deleteBtn.setAttribute('data-delete-url', trigger.getAttribute('data-delete-product-url') || '');
+                deleteBtn.setAttribute('data-delete-name', trigger.getAttribute('data-name') || 'this product');
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = false;
+            openModal(modal);
+        });
+    });
+
+    // Reusable Delete Confirmation Modal Triggers
+    document.querySelectorAll('[data-delete-url]').forEach(function (trigger) {
+        trigger.addEventListener('click', function () {
+            const modal = document.getElementById('deleteConfirmModal');
+            const form = document.getElementById('deleteConfirmForm');
+            const nameEl = document.getElementById('deleteConfirmName');
+            if (!modal || !form) return;
+            form.action = trigger.getAttribute('data-delete-url');
+            if (nameEl) {
+                nameEl.textContent = trigger.getAttribute('data-delete-name') || 'this record';
+            }
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = false;
+            openModal(modal);
+        });
+    });
+
     document.querySelectorAll('[data-modal-close]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             closeModal(btn.closest('.app-modal-backdrop'));
@@ -71,5 +115,26 @@ document.addEventListener('DOMContentLoaded', function () {
                 submitBtn.disabled = true;
             }
         });
+    });
+
+    // Global Flash Alerts: auto-dismiss after 4s and manual close
+    function dismissAlert(alertEl) {
+        if (!alertEl || alertEl.classList.contains('is-hiding')) return;
+        alertEl.classList.add('is-hiding');
+        setTimeout(function () {
+            alertEl.remove();
+        }, 300);
+    }
+
+    document.querySelectorAll('.app-alert').forEach(function (alertEl) {
+        const closeBtn = alertEl.querySelector('.app-alert-close');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', function () {
+                dismissAlert(alertEl);
+            });
+        }
+        setTimeout(function () {
+            dismissAlert(alertEl);
+        }, 4000);
     });
 });

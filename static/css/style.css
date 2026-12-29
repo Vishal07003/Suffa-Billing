@@ -393,6 +393,34 @@ textarea.form-control {
     display: inline-block;
 }
 
+/* Global Flash Alerts */
+.app-alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    transition: opacity 0.3s ease;
+}
+
+.app-alert.is-hiding {
+    opacity: 0;
+}
+
+.app-alert-message {
+    flex: 1;
+    min-width: 0;
+}
+
+.app-alert-close {
+    position: static !important;
+    flex-shrink: 0;
+    padding: 4px !important;
+    margin: 0 !important;
+}
+
 /* Reusable Global Modal */
 .app-modal-backdrop {
     position: fixed;
