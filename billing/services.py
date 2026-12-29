@@ -55,12 +55,12 @@ def _add_stock(product, quantity, movement_type, reference):
 
 
 def generate_bill_number():
-    """Generate the next simple sequential numeric bill number starting from 1."""
+    """Generate the next sequential numeric bill number with min 2 digits (01, 02, ... 99, 100)."""
     max_seq = 0
     for num in Bill.objects.values_list('bill_number', flat=True):
         if num.isdigit():
             max_seq = max(max_seq, int(num))
-    return str(max_seq + 1)
+    return f'{max_seq + 1:02d}'
 
 
 def create_bill(*, customer, diagnosis, items, bill_number=None):
