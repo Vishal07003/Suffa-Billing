@@ -52,8 +52,13 @@
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">
-                            No products found. Click "+ Add Product" to create one.
+                        <td colspan="7" class="p-0">
+                            {% if query %}
+                                {% url 'products' as products_url %}
+                                {% include "partials/empty_state.html" with icon="search-x" title="No matching products" message="No products matched your search query." clear_url=products_url %}
+                            {% else %}
+                                {% include "partials/empty_state.html" with icon="package" title="No products yet" message="Click '+ Add Product' to add your first product." %}
+                            {% endif %}
                         </td>
                     </tr>
                 {% endfor %}

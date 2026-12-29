@@ -343,9 +343,37 @@ class FieldSaleItem(models.Model):
         return f'{self.product.name} (out: {self.stock_out}, in: {self.stock_in})'
 
 
+class Shop(models.Model):
+    """Represents another shop that receives stock supplies."""
+
+    name = models.CharField(max_length=200, unique=True, db_index=True)
+    details = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name', 'id']
+
+    def __str__(self):
+        return self.name
+
+
 class StockSupply(models.Model):
     """Tracks stock supply to another shop. Deducts stock only when given > 0."""
 
+    STATUS_ACTIVE = 'active'
+    STATUS_COMPLETED = 'completed'
+    STATUS_CHOICES = [
+        (STATUS_ACTIVE, 'Active'),
+        (STATUS_COMPLETED, 'Completed'),
+    ]
+
+    shop = models.ForeignKey(
+        Shop,
+        on_delete=models.PROTECT,
+        related_name='stock_supplies',
+        null=True,
+        blank=True,
+    )
     shop_name = models.CharField(max_length=200, db_index=True)
     shop_details = models.TextField(blank=True)
     product = models.ForeignKey(
@@ -355,6 +383,12 @@ class StockSupply(models.Model):
     )
     stock_required = models.PositiveIntegerField(default=0)
     stock_given = models.PositiveIntegerField(default=0)
+    status = models.CharField(
+        max_length=16,
+        choices=STATUS_CHOICES,
+        default=STATUS_ACTIVE,
+        db_index=True,
+    )
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
@@ -366,6 +400,10 @@ class StockSupply(models.Model):
             CheckConstraint(condition=Q(stock_required__gte=0), name='supply_required_gte_0'),
             CheckConstraint(condition=Q(stock_given__gte=0), name='supply_given_gte_0'),
         ]
+
+    @property
+    def remaining_quantity(self):
+        return max(0, self.stock_required - self.stock_given)
 
     def __str__(self):
         return f'{self.shop_name} - {self.product.name} (given: {self.stock_given})'

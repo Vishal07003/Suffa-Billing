@@ -27,11 +27,11 @@
                         <td class="text-end">&#8377;{{ p.bill.total_amount|floatformat:2 }}</td>
                         <td class="text-end fw-medium">&#8377;{{ p.amount|floatformat:2 }}</td>
                         <td class="text-end {% if p.bill.balance_due > 0 %}text-danger{% endif %}">&#8377;{{ p.bill.balance_due|floatformat:2 }}</td>
-                        <td><span class="badge-status-{{ p.status }}">{{ p.get_status_display }}</span></td>
+                        <td><span class="badge-status-{{ p.bill.status }}">{{ p.bill.get_status_display }}</span></td>
                         <td class="text-muted">{{ p.created_at|date:"d M Y" }}</td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="7" class="text-center text-muted py-4">No payments recorded yet.</td></tr>
+                    <tr><td colspan="7" class="p-0">{% include "partials/empty_state.html" with icon="credit-card" title="No Payment Records" message="Record payments against customer bills to track balances and status." action_modal="recordPaymentModal" action_label="+ Record Payment" %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -87,6 +87,12 @@
                     <label for="{{ form.amount.id_for_label }}" class="form-label">Payment Amount (&#8377;)</label>
                     {{ form.amount }}
                     {% for error in form.amount.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.status.id_for_label }}" class="form-label">Payment Status</label>
+                    {{ form.status }}
+                    {% for error in form.status.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
                 </div>
 
                 <div class="mb-3">

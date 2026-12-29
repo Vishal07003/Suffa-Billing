@@ -1,0 +1,16 @@
+<div class="text-center py-5 px-3 text-muted">
+    {% if icon %}
+        <div class="mb-2">
+            <i data-lucide="{{ icon }}" style="width:28px;height:28px;opacity:0.65;"></i>
+        </div>
+    {% endif %}
+    <div class="fw-medium text-dark mb-1" style="font-size: 14px;">{{ title|default:"No records found" }}</div>
+    {% if message %}
+        <div class="small mb-3">{{ message }}</div>
+    {% endif %}
+    {% if clear_url %}
+        <a href="{{ clear_url }}" class="btn btn-outline-secondary btn-sm">Clear Search</a>
+    {% elif action_modal and action_label %}
+        <button type="button" class="btn btn-primary btn-sm" data-modal-open="{{ action_modal }}">{{ action_label }}</button>
+    {% endif %}
+</div>

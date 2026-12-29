@@ -1,47 +1,50 @@
 {% if page_obj and page_obj.paginator.count > 0 %}
 <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center flex-wrap gap-2 py-2 px-3">
-    <div class="d-flex align-items-center gap-2 small text-muted">
-        <span>Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</span>
-        <form method="get" class="d-inline-flex align-items-center gap-1">
+    <div class="small text-muted">
+        Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}
+    </div>
+
+    <div class="d-flex align-items-center flex-wrap gap-2">
+        <form method="get" class="d-inline-flex align-items-center">
             {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
-            <select name="per_page" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+            <select name="per_page" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()" aria-label="Records per page">
                 <option value="10" {% if per_page == 10 %}selected{% endif %}>10 / page</option>
                 <option value="20" {% if per_page == 20 %}selected{% endif %}>20 / page</option>
                 <option value="50" {% if per_page == 50 %}selected{% endif %}>50 / page</option>
             </select>
         </form>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+        <nav aria-label="Page navigation">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+                    {% if page_obj.has_previous %}
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&per_page={{ per_page }}{% if query %}&q={{ query|urlencode }}{% endif %}">Previous</a>
+                    {% else %}
+                        <span class="page-link">Previous</span>
+                    {% endif %}
+                </li>
+
+                {% for num in page_obj.paginator.page_range %}
+                    {% if num == page_obj.number %}
+                        <li class="page-item active" aria-current="page"><span class="page-link">{{ num }}</span></li>
+                    {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}&per_page={{ per_page }}{% if query %}&q={{ query|urlencode }}{% endif %}">{{ num }}</a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+
+                <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+                    {% if page_obj.has_next %}
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}&per_page={{ per_page }}{% if query %}&q={{ query|urlencode }}{% endif %}">Next</a>
+                    {% else %}
+                        <span class="page-link">Next</span>
+                    {% endif %}
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
     </div>
-
-    {% if page_obj.paginator.num_pages > 1 %}
-    <nav aria-label="Page navigation">
-        <ul class="pagination pagination-sm mb-0">
-            <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
-                {% if page_obj.has_previous %}
-                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}&per_page={{ per_page }}{% if query %}&q={{ query|urlencode }}{% endif %}">Previous</a>
-                {% else %}
-                    <span class="page-link">Previous</span>
-                {% endif %}
-            </li>
-
-            {% for num in page_obj.paginator.page_range %}
-                {% if num == page_obj.number %}
-                    <li class="page-item active" aria-current="page"><span class="page-link">{{ num }}</span></li>
-                {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ num }}&per_page={{ per_page }}{% if query %}&q={{ query|urlencode }}{% endif %}">{{ num }}</a>
-                    </li>
-                {% endif %}
-            {% endfor %}
-
-            <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
-                {% if page_obj.has_next %}
-                    <a class="page-link" href="?page={{ page_obj.next_page_number }}&per_page={{ per_page }}{% if query %}&q={{ query|urlencode }}{% endif %}">Next</a>
-                {% else %}
-                    <span class="page-link">Next</span>
-                {% endif %}
-            </li>
-        </ul>
-    </nav>
-    {% endif %}
 </div>
 {% endif %}

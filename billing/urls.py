@@ -19,6 +19,7 @@ urlpatterns = [
     path('billing/<int:pk>/', views.bill_detail, name='bill_detail'),
     path('stock/details/', views.stock_details, name='stock_details'),
     path('stock/supply/', views.stock_supply, name='stock_supply'),
+    path('stock/shops/add/', views.shop_add, name='shop_add'),
     path('field-sales/', views.field_sales, name='field_sales'),
     path('field-sales/person/add/', views.field_sales_person_add, name='field_sales_person_add'),
     path('field-sales/add/', views.field_sale_create, name='field_sale_create'),

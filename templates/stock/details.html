@@ -32,7 +32,7 @@
                         </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="6" class="text-center text-muted py-4">No products found.</td></tr>
+                    <tr><td colspan="6" class="p-0">{% include "partials/empty_state.html" with icon="boxes" title="No Products in Stock" message="Add products in the Products section to view stock details." %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -62,7 +62,7 @@
                         <td class="text-end fw-semibold {% if m.quantity < 0 %}text-danger{% else %}text-success{% endif %}">{{ m.quantity }}</td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="5" class="text-center text-muted py-4">No stock movements recorded yet.</td></tr>
+                    <tr><td colspan="5" class="p-0">{% include "partials/empty_state.html" with icon="history" title="No Stock Movements" message="Stock movements will appear here automatically after bills, supplies, or field sales." %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>

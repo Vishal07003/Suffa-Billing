@@ -14,6 +14,7 @@ from .forms import (
     FieldSalesPersonForm,
     PaymentForm,
     ProductForm,
+    ShopForm,
     StockSupplyForm,
 )
 from .models import (
@@ -25,6 +26,7 @@ from .models import (
     FieldSalesPerson,
     Payment,
     Product,
+    Shop,
     StockMovement,
     StockSupply,
 )
@@ -32,6 +34,7 @@ from .services import (
     create_bill,
     create_field_sale,
     create_stock_supply,
+    generate_bill_number,
     record_field_sale_return,
     record_payment,
 )
@@ -79,6 +82,7 @@ def dashboard(request):
         'bill_count': Bill.objects.count(),
         'bill_form': BillCreateForm(),
         'available_products': Product.objects.filter(stock_count__gt=0).order_by('name'),
+        'next_bill_number': generate_bill_number(),
     })
 
 
@@ -195,6 +199,23 @@ def customer_add(request):
             customer = form.save()
             messages.success(request, 'Customer added successfully.')
             return redirect('customer_detail', pk=customer.pk)
+        if request.POST.get('source') == 'modal':
+            customer_list = Customer.objects.annotate(
+                visit_count=Count('visits', distinct=True),
+                last_visit=Max('visits__visit_date'),
+                total_billed=Sum('bills__total_amount'),
+                total_paid=Sum('bills__paid_amount'),
+            ).order_by('name', 'id')
+            page_obj, per_page = _paginate_queryset(request, customer_list)
+            return render(request, 'customers/list.html', {
+                'page_title': 'Customers',
+                'active_nav': 'customers',
+                'customers': page_obj,
+                'page_obj': page_obj,
+                'per_page': per_page,
+                'query': '',
+                'customer_form': form,
+            })
     else:
         form = CustomerForm()
 
@@ -224,6 +245,10 @@ def customer_detail(request, pk):
         'total_billed': total_billed,
         'pending_balance': pending_balance,
         'visit_form': visit_form,
+        'edit_form': CustomerForm(instance=customer),
+        'bill_form': BillCreateForm(initial={'customer': customer.pk}),
+        'available_products': Product.objects.filter(stock_count__gt=0).order_by('name'),
+        'next_bill_number': generate_bill_number(),
     })
 
 
@@ -236,6 +261,25 @@ def customer_edit(request, pk):
             form.save()
             messages.success(request, 'Customer updated successfully.')
             return redirect('customer_detail', pk=customer.pk)
+        if request.POST.get('source') == 'modal':
+            visits = customer.visits.all()
+            bills = customer.bills.all()
+            total_billed = bills.aggregate(total=Sum('total_amount'))['total'] or Decimal('0.00')
+            total_paid = bills.aggregate(total=Sum('paid_amount'))['total'] or Decimal('0.00')
+            return render(request, 'customers/detail.html', {
+                'page_title': customer.name,
+                'active_nav': 'customers',
+                'customer': customer,
+                'visits': visits,
+                'bills': bills,
+                'total_billed': total_billed,
+                'pending_balance': max(Decimal('0.00'), total_billed - total_paid),
+                'visit_form': CustomerVisitForm(),
+                'edit_form': form,
+                'bill_form': BillCreateForm(initial={'customer': customer.pk}),
+                'available_products': Product.objects.filter(stock_count__gt=0).order_by('name'),
+                'next_bill_number': generate_bill_number(),
+            })
     else:
         form = CustomerForm(instance=customer)
 
@@ -314,6 +358,7 @@ def billing_view(request):
         'per_page': per_page,
         'bill_form': BillCreateForm(),
         'available_products': Product.objects.filter(stock_count__gt=0).order_by('name'),
+        'next_bill_number': generate_bill_number(),
     })
 
 
@@ -390,6 +435,19 @@ def stock_details(request):
 
 
 @login_required
+def shop_add(request):
+    if request.method == 'POST':
+        form = ShopForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Shop registered successfully.')
+        else:
+            for err in form.errors.values():
+                messages.error(request, err[0])
+    return redirect('stock_supply')
+
+
+@login_required
 def stock_supply(request):
     if request.method == 'POST':
         form = StockSupplyForm(request.POST)
@@ -409,12 +467,14 @@ def stock_supply(request):
     else:
         form = StockSupplyForm()
 
-    supplies_qs = StockSupply.objects.select_related('product').all()
+    supplies_qs = StockSupply.objects.select_related('product', 'shop').all()
     page_obj, per_page = _paginate_queryset(request, supplies_qs)
     return render(request, 'stock/supply.html', {
         'page_title': 'Stock Supply',
         'active_nav': 'stock_supply',
         'form': form,
+        'shop_form': ShopForm(),
+        'shops': Shop.objects.all(),
         'supplies': page_obj,
         'page_obj': page_obj,
         'per_page': per_page,
@@ -446,8 +506,20 @@ def field_sales_person_add(request):
         if form.is_valid():
             form.save()
             messages.success(request, 'Field sales person added.')
-        else:
-            messages.error(request, 'Please enter a valid name and phone number.')
+            return redirect('field_sales')
+        sales_people = FieldSalesPerson.objects.all()
+        sales_qs = FieldSale.objects.select_related('sales_person').prefetch_related('items__product').all()
+        page_obj, per_page = _paginate_queryset(request, sales_qs)
+        return render(request, 'field_sales/list.html', {
+            'page_title': 'Field Sales',
+            'active_nav': 'field_sales',
+            'sales_people': sales_people,
+            'sales': page_obj,
+            'page_obj': page_obj,
+            'per_page': per_page,
+            'person_form': form,
+            'available_products': Product.objects.filter(stock_count__gt=0).order_by('name'),
+        })
     return redirect('field_sales')
 
 
@@ -514,6 +586,7 @@ def payments(request):
                     bill=form.cleaned_data['bill'],
                     amount=form.cleaned_data['amount'],
                     reference=form.cleaned_data['reference'],
+                    selected_status=form.cleaned_data['status'],
                 )
                 messages.success(request, 'Payment recorded successfully.')
                 return redirect('payments')

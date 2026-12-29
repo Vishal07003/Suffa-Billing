@@ -55,10 +55,13 @@ def _add_stock(product, quantity, movement_type, reference):
 
 
 def generate_bill_number():
-    """Generate a sequential unique bill number like INV-1001."""
-    last_bill = Bill.objects.order_by('-id').first()
-    next_seq = 1001 if not last_bill else last_bill.id + 1001
-    return f'INV-{next_seq}'
+    """Generate the next sequential unique bill number starting from INV-0001."""
+    max_seq = 0
+    for num in Bill.objects.filter(bill_number__startswith='INV-').values_list('bill_number', flat=True):
+        suffix = num[4:]
+        if suffix.isdigit():
+            max_seq = max(max_seq, int(suffix))
+    return f'INV-{max_seq + 1:04d}'
 
 
 def create_bill(*, customer, diagnosis, items, bill_number=None):
@@ -127,11 +130,12 @@ def create_bill(*, customer, diagnosis, items, bill_number=None):
         return bill
 
 
-def record_payment(*, bill, amount, reference=None):
+def record_payment(*, bill, amount, reference=None, selected_status=None):
     """
     Record a bill-wise Payment and update Bill paid_amount and status atomically.
     - Customer is always derived from the Bill.
     - Status is always calculated server-side from paid_amount vs total_amount.
+    - If selected_status is provided, validates it does not contradict the actual bill balance.
     - Uses conditional UPDATE to prevent concurrent overpayment on SQLite.
     - Prevents duplicate payment references.
     """
@@ -162,6 +166,11 @@ def record_payment(*, bill, amount, reference=None):
                 derived_status = Bill.STATUS_PARTIAL
             else:
                 derived_status = Bill.STATUS_PENDING
+
+            if selected_status and selected_status != derived_status:
+                raise ValidationError(
+                    f'Selected status does not match the bill balance. Expected "{fresh_bill.get_status_display() if False else dict(Bill.STATUS_CHOICES)[derived_status]}".'
+                )
 
             fresh_bill.status = derived_status
             fresh_bill.save(update_fields=['status'])

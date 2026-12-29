@@ -7,8 +7,10 @@ from .models import (
     FieldSalesPerson,
     Payment,
     Product,
+    Shop,
     StockSupply,
 )
+from .validators import validate_indian_mobile
 
 
 class ProductForm(forms.ModelForm):
@@ -39,6 +41,12 @@ class ProductForm(forms.ModelForm):
             raise forms.ValidationError('Product name cannot be empty.')
         return name
 
+    def clean_mrp(self):
+        mrp = self.cleaned_data['mrp']
+        if mrp is not None and mrp <= 0:
+            raise forms.ValidationError('MRP must be greater than zero.')
+        return mrp
+
 
 class CustomerForm(forms.ModelForm):
     """Form for creating and updating customers."""
@@ -48,7 +56,14 @@ class CustomerForm(forms.ModelForm):
         fields = ['name', 'number']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter customer name'}),
-            'number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter phone number'}),
+            'number': forms.TextInput(attrs={
+                'type': 'tel',
+                'class': 'form-control',
+                'placeholder': 'Enter 10-digit mobile number',
+                'inputmode': 'numeric',
+                'maxlength': '10',
+                'pattern': '[6-9][0-9]{9}',
+            }),
         }
 
     def clean_name(self):
@@ -59,8 +74,12 @@ class CustomerForm(forms.ModelForm):
 
     def clean_number(self):
         number = self.cleaned_data['number'].strip()
-        if not number:
-            raise forms.ValidationError('Phone number cannot be empty.')
+        validate_indian_mobile(number)
+        qs = Customer.objects.filter(number=number)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise forms.ValidationError('A customer with this mobile number already exists.')
         return number
 
 
@@ -151,7 +170,14 @@ class FieldSalesPersonForm(forms.ModelForm):
         fields = ['name', 'number']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter name'}),
-            'number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter phone number'}),
+            'number': forms.TextInput(attrs={
+                'type': 'tel',
+                'class': 'form-control',
+                'placeholder': 'Enter 10-digit mobile number',
+                'inputmode': 'numeric',
+                'maxlength': '10',
+                'pattern': '[6-9][0-9]{9}',
+            }),
         }
 
     def clean_name(self):
@@ -162,9 +188,36 @@ class FieldSalesPersonForm(forms.ModelForm):
 
     def clean_number(self):
         number = self.cleaned_data['number'].strip()
-        if not number:
-            raise forms.ValidationError('Phone number cannot be empty.')
+        validate_indian_mobile(number)
+        qs = FieldSalesPerson.objects.filter(number=number)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise forms.ValidationError('A field sales person with this mobile number already exists.')
         return number
+
+
+class ShopForm(forms.ModelForm):
+    """Form for registering a shop that receives stock supplies."""
+
+    class Meta:
+        model = Shop
+        fields = ['name', 'details']
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter shop name'}),
+            'details': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Optional shop details'}),
+        }
+
+    def clean_name(self):
+        name = self.cleaned_data['name'].strip()
+        if not name:
+            raise forms.ValidationError('Shop name cannot be empty.')
+        qs = Shop.objects.filter(name__iexact=name)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise forms.ValidationError('A shop with this name already exists.')
+        return name
 
 
 class StockSupplyForm(forms.ModelForm):
@@ -183,14 +236,15 @@ class StockSupplyForm(forms.ModelForm):
 
 
 class PaymentForm(forms.ModelForm):
-    """Form for recording a bill-wise payment. Customer and status are server-derived."""
+    """Form for recording a bill-wise payment with validated Payment Status."""
 
     class Meta:
         model = Payment
-        fields = ['bill', 'amount', 'reference']
+        fields = ['bill', 'amount', 'status', 'reference']
         widgets = {
             'bill': forms.Select(attrs={'class': 'form-select'}),
             'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0.01'}),
+            'status': forms.Select(attrs={'class': 'form-select'}),
             'reference': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Optional unique reference'}),
         }
 
@@ -198,3 +252,5 @@ class PaymentForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['bill'].queryset = Bill.objects.select_related('customer').all()
         self.fields['bill'].required = True
+        self.fields['status'].required = True
+        self.fields['status'].initial = Payment.STATUS_PENDING

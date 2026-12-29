@@ -35,8 +35,13 @@
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-4">
-                            No customers found. Click "+ Add Customer" to create one.
+                        <td colspan="5" class="p-0">
+                            {% if query %}
+                                {% url 'customers' as customers_url %}
+                                {% include "partials/empty_state.html" with icon="search-x" title="No matching customers" message="No customers matched your search query." clear_url=customers_url %}
+                            {% else %}
+                                {% include "partials/empty_state.html" with icon="users" title="No customers yet" message="Click '+ Add Customer' to add your first customer." %}
+                            {% endif %}
                         </td>
                     </tr>
                 {% endfor %}
@@ -47,7 +52,7 @@
 </div>
 
 <!-- Add Customer Modal -->
-<div class="app-modal-backdrop" id="addCustomerModal" role="dialog" aria-modal="true" aria-labelledby="addCustomerModalTitle" aria-hidden="true">
+<div class="app-modal-backdrop" id="addCustomerModal" role="dialog" aria-modal="true" aria-labelledby="addCustomerModalTitle" aria-hidden="true" {% if customer_form.errors %}data-auto-open="true"{% endif %}>
     <div class="app-modal-dialog app-modal-sm">
         <div class="app-modal-header">
             <h2 class="app-modal-title" id="addCustomerModalTitle">Add Customer</h2>
@@ -56,13 +61,16 @@
         <div class="app-modal-body">
             <form method="post" action="{% url 'customer_add' %}" novalidate>
                 {% csrf_token %}
+                <input type="hidden" name="source" value="modal">
                 <div class="mb-3">
                     <label for="{{ customer_form.name.id_for_label }}" class="form-label">Customer Name</label>
                     {{ customer_form.name }}
+                    {% for error in customer_form.name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
                 </div>
                 <div class="mb-3">
                     <label for="{{ customer_form.number.id_for_label }}" class="form-label">Phone Number</label>
                     {{ customer_form.number }}
+                    {% for error in customer_form.number.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
                 </div>
                 <div class="d-flex justify-content-end gap-2">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-close>Cancel</button>

@@ -79,7 +79,9 @@
                             </tr>
                         {% empty %}
                             <tr>
-                                <td colspan="5" class="text-center text-muted py-4">No bills created yet.</td>
+                                <td colspan="5" class="p-0">
+                                    {% include "partials/empty_state.html" with icon="receipt" title="No Recent Bills" message="Create your first bill to see sales activity here." action_modal="newBillModal" action_label="+ New Bill" %}
+                                </td>
                             </tr>
                         {% endfor %}
                     </tbody>
