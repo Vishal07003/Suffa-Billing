@@ -104,27 +104,40 @@
         <div class="app-modal-body">
             <form method="post" novalidate>
                 {% csrf_token %}
-                {% if shops %}
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="form-label mb-0">Select Existing Shop</label>
-                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-modal-open="addShopModal">+ Add Shop</button>
-                        </div>
-                        <select class="form-select" id="existingShopSelect">
-                            <option value="">Choose registered shop...</option>
-                            {% for sh in shops %}
-                                <option value="{{ sh.name }}" data-details="{{ sh.details }}">{{ sh.name }}</option>
-                            {% endfor %}
-                        </select>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label mb-0" for="existingShopSelect">Shop</label>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-modal-open="addShopModal">+ Add Shop</button>
                     </div>
-                {% endif %}
-                {% for field in form %}
-                    <div class="mb-3">
-                        <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
-                        {{ field }}
-                        {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    <select class="form-select" id="existingShopSelect" name="shop_name" required>
+                        <option value="" data-details="">Select registered shop...</option>
+                        {% for sh in shops %}
+                            <option value="{{ sh.name }}" data-details="{{ sh.details }}" {% if form.shop_name.value == sh.name %}selected{% endif %}>{{ sh.name }}</option>
+                        {% endfor %}
+                    </select>
+                    {% for error in form.shop_name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                    <label for="id_shop_details_ro" class="form-label">Shop Details</label>
+                    <textarea name="shop_details" id="id_shop_details_ro" class="form-control bg-light" rows="2" readonly placeholder="Select a shop to view details">{{ form.shop_details.value|default:'' }}</textarea>
+                </div>
+                <div class="mb-3">
+                    <label for="{{ form.product.id_for_label }}" class="form-label">Product</label>
+                    {{ form.product }}
+                    {% for error in form.product.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label for="{{ form.stock_required.id_for_label }}" class="form-label">Stock Required</label>
+                        {{ form.stock_required }}
+                        {% for error in form.stock_required.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
                     </div>
-                {% endfor %}
+                    <div class="col-6">
+                        <label for="{{ form.stock_given.id_for_label }}" class="form-label">Stock Given</label>
+                        {{ form.stock_given }}
+                        {% for error in form.stock_given.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
                 <div class="text-muted small mb-3">Note: Stock is deducted only when "Stock given" is greater than 0.</div>
                 <div class="d-flex justify-content-end gap-2">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-close>Cancel</button>
@@ -138,15 +151,11 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const sel = document.getElementById('existingShopSelect');
-    const nameInput = document.getElementById('{{ form.shop_name.id_for_label }}');
-    const detailsInput = document.getElementById('{{ form.shop_details.id_for_label }}');
-    if (sel && nameInput) {
+    const detailsInput = document.getElementById('id_shop_details_ro');
+    if (sel && detailsInput) {
         sel.addEventListener('change', function () {
             const opt = sel.options[sel.selectedIndex];
-            if (opt && opt.value) {
-                nameInput.value = opt.value;
-                if (detailsInput) detailsInput.value = opt.getAttribute('data-details') || '';
-            }
+            detailsInput.value = opt ? (opt.getAttribute('data-details') || '') : '';
         });
     }
 });
