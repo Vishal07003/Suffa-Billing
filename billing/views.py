@@ -464,7 +464,7 @@ def bill_detail(request, pk):
     items = bill.items.select_related('product').all()
     payments_qs = bill.payments.all()
     return render(request, 'billing/detail.html', {
-        'page_title': bill.bill_number,
+        'page_title': 'Bill Details',
         'active_nav': 'billing',
         'bill': bill,
         'items': items,
@@ -760,14 +760,14 @@ def payments(request):
 
     query = request.GET.get('q', '').strip()
     status_filter = request.GET.get('status', '').strip()
-    payment_list = Payment.objects.select_related('customer', 'bill').all()
+    bill_list = Bill.objects.select_related('customer').all()
     if query:
-        payment_list = payment_list.filter(
-            Q(bill__bill_number__icontains=query) | Q(customer__name__icontains=query)
+        bill_list = bill_list.filter(
+            Q(bill_number__icontains=query) | Q(customer__name__icontains=query)
         )
-    if status_filter in (Payment.STATUS_PENDING, Payment.STATUS_PARTIAL, Payment.STATUS_PAID):
-        payment_list = payment_list.filter(bill__status=status_filter)
-    page_obj, per_page = _paginate_queryset(request, payment_list)
+    if status_filter in (Bill.STATUS_PENDING, Bill.STATUS_PARTIAL, Bill.STATUS_PAID):
+        bill_list = bill_list.filter(status=status_filter)
+    page_obj, per_page = _paginate_queryset(request, bill_list)
     return render(request, 'payments/list.html', {
         'page_title': 'Payments',
         'active_nav': 'payments',

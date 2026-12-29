@@ -117,6 +117,28 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    // Centralized Toast Notifications (per-type duration & manual close)
+    function dismissToast(toastEl) {
+        if (!toastEl || toastEl.classList.contains('is-hiding')) return;
+        toastEl.classList.add('is-hiding');
+        setTimeout(function () {
+            toastEl.remove();
+        }, 260);
+    }
+
+    document.querySelectorAll('.app-toast').forEach(function (toastEl) {
+        const closeBtn = toastEl.querySelector('.app-toast-close');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', function () {
+                dismissToast(toastEl);
+            });
+        }
+        const duration = parseInt(toastEl.getAttribute('data-duration') || '3000', 10);
+        setTimeout(function () {
+            dismissToast(toastEl);
+        }, duration);
+    });
+
     // Global Flash Alerts: auto-dismiss after 4s and manual close
     function dismissAlert(alertEl) {
         if (!alertEl || alertEl.classList.contains('is-hiding')) return;
