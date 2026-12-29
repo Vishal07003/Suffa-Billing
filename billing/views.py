@@ -487,13 +487,21 @@ def stock_movements(request):
 
 @login_required
 def stock_details(request):
-    product_list = Product.objects.all()
+    query = request.GET.get('q', '').strip()
+    product_qs = Product.objects.all()
+    if query:
+        product_qs = product_qs.filter(name__icontains=query)
+    page_obj, per_page = _paginate_queryset(request, product_qs)
     supplies = StockSupply.objects.select_related('product', 'shop').all()[:5]
     movements = StockMovement.objects.select_related('product').all()[:5]
     return render(request, 'stock/details.html', {
         'page_title': 'Stock Details',
         'active_nav': 'stock_details',
-        'products': product_list,
+        'products': page_obj,
+        'all_products': Product.objects.all(),
+        'page_obj': page_obj,
+        'per_page': per_page,
+        'query': query,
         'supplies': supplies,
         'shops': Shop.objects.all(),
         'shop_form': ShopForm(),

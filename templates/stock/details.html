@@ -4,7 +4,12 @@
 <div class="card mb-4">
     <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2 py-3 px-3">
         <span class="fw-semibold">Product Inventory</span>
-        <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-open="adjustStockModal">Adjust Stock</button>
+        <form method="get" class="d-flex gap-2 align-items-center">
+            <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" style="width: 220px;" placeholder="Search product...">
+            {% if query %}
+                <a href="{% url 'stock_details' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+            {% endif %}
+        </form>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -16,6 +21,7 @@
                     <th class="text-end">Dealer Rate</th>
                     <th class="text-end">Stock Count</th>
                     <th>Status</th>
+                    <th class="text-end">Action</th>
                 </tr>
             </thead>
             <tbody>
@@ -33,13 +39,23 @@
                                 <span class="badge-status-paid">In Stock</span>
                             {% endif %}
                         </td>
+                        <td class="text-end">
+                            <button
+                                type="button"
+                                class="btn btn-link btn-sm p-0 text-decoration-none fw-medium adjust-product-btn"
+                                data-product-id="{{ product.pk }}"
+                                data-current-stock="{{ product.stock_count }}"
+                                data-modal-open="adjustStockModal"
+                            >Adjust</button>
+                        </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="6" class="p-0">{% include "partials/empty_state.html" with icon="boxes" title="No Products in Stock" message="Add products in the Products section to view stock details." %}</td></tr>
+                    <tr><td colspan="7" class="p-0">{% include "partials/empty_state.html" with icon="boxes" title="No Products in Stock" message="Add products in the Products section to view stock details." %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% include "partials/pagination.html" %}
 </div>
 
 <div class="card mb-4">
@@ -188,7 +204,7 @@
                     <label for="adj_product" class="form-label">Product</label>
                     <select name="product" id="adj_product" class="form-select" required>
                         <option value="" data-current="0">Select product...</option>
-                        {% for p in products %}
+                        {% for p in all_products %}
                             <option value="{{ p.pk }}" data-current="{{ p.stock_count }}">{{ p.name }}</option>
                         {% endfor %}
                     </select>
@@ -224,6 +240,14 @@ document.addEventListener('DOMContentLoaded', function () {
             cur.value = opt ? (opt.getAttribute('data-current') || '0') : '0';
         });
     }
+    document.querySelectorAll('.adjust-product-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (sel && cur) {
+                sel.value = btn.getAttribute('data-product-id') || '';
+                cur.value = btn.getAttribute('data-current-stock') || '0';
+            }
+        });
+    });
 });
 </script>
 {% endblock %}
