@@ -60,6 +60,7 @@
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
+                    <th style="width: 60px;">S.No.</th>
                     <th>Date</th>
                     <th>Sales Person</th>
                     <th>Product</th>
@@ -73,6 +74,7 @@
                 {% for sale in sales %}
                     {% for item in sale.items.all %}
                         <tr>
+                            <td class="text-muted">{{ page_obj.start_index|add:forloop.parentloop.counter0 }}</td>
                             <td class="text-muted">{{ sale.created_at|date:"d M Y" }}</td>
                             <td class="fw-medium">{{ sale.sales_person.name }}</td>
                             <td>{{ item.product.name }}</td>
@@ -93,7 +95,7 @@
                         </tr>
                     {% endfor %}
                 {% empty %}
-                    <tr><td colspan="7" class="p-0">{% include "partials/empty_state.html" with icon="briefcase" title="No Field Sale Records" message="Record stock out to a field sales person to track sales and returns." action_modal="newFieldSaleModal" action_label="+ New Field Sale" %}</td></tr>
+                    <tr><td colspan="8" class="p-0">{% include "partials/empty_state.html" with icon="briefcase" title="No Field Sale Records" message="Record stock out to a field sales person to track sales and returns." action_modal="newFieldSaleModal" action_label="+ New Field Sale" %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
