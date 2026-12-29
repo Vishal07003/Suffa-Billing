@@ -16,6 +16,7 @@
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
+                    <th style="width: 60px;">S.No.</th>
                     <th>Product Name</th>
                     <th class="text-end">MRP</th>
                     <th class="text-end">Purchase Rate</th>
@@ -28,6 +29,7 @@
             <tbody>
                 {% for product in products %}
                     <tr>
+                        <td class="text-muted">{{ page_obj.start_index|add:forloop.counter0 }}</td>
                         <td class="fw-medium">{{ product.name }}</td>
                         <td class="text-end">&#8377;{{ product.mrp|floatformat:2 }}</td>
                         <td class="text-end">&#8377;{{ product.purchase_rate|floatformat:2 }}</td>
@@ -51,7 +53,7 @@
                         </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="7" class="p-0">{% include "partials/empty_state.html" with icon="boxes" title="No Products in Stock" message="Add products in the Products section to view stock details." %}</td></tr>
+                    <tr><td colspan="8" class="p-0">{% include "partials/empty_state.html" with icon="boxes" title="No Products in Stock" message="Add products in the Products section to view stock details." %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -136,7 +138,6 @@
             </tbody>
         </table>
     </div>
-    {% include "partials/pagination.html" %}
 </div>
 
 <!-- Add Shop Modal -->

@@ -20,6 +20,7 @@
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
+                    <th style="width: 60px;">S.No.</th>
                     <th>Customer Name</th>
                     <th>Customer Number</th>
                     <th>Last Visit</th>
@@ -30,6 +31,7 @@
             <tbody>
                 {% for customer in customers %}
                     <tr>
+                        <td class="text-muted">{{ page_obj.start_index|add:forloop.counter0 }}</td>
                         <td class="fw-medium">{{ customer.name }}</td>
                         <td>{{ customer.number }}</td>
                         <td class="text-muted">{{ customer.last_visit|date:"d M Y"|default:"-" }}</td>
@@ -40,7 +42,7 @@
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="5" class="p-0">
+                        <td colspan="6" class="p-0">
                             {% if query %}
                                 {% url 'customers' as customers_url %}
                                 {% include "partials/empty_state.html" with icon="search-x" title="No matching customers" message="No customers matched your search query." clear_url=customers_url %}

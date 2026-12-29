@@ -27,6 +27,7 @@
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
+                    <th style="width: 60px;">S.No.</th>
                     <th>Shop Name</th>
                     <th>Product</th>
                     <th class="text-end">Required</th>
@@ -39,6 +40,7 @@
             <tbody>
                 {% for s in supplies %}
                     <tr>
+                        <td class="text-muted">{{ page_obj.start_index|add:forloop.counter0 }}</td>
                         <td>
                             <div class="fw-medium">{{ s.shop_name }}</div>
                             <div class="text-muted" style="font-size: 12px;">{{ s.shop_details|default:"-"|truncatewords:8 }}</div>
@@ -57,7 +59,7 @@
                         <td class="text-muted">{{ s.created_at|date:"d M Y" }}</td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="7" class="p-0">{% include "partials/empty_state.html" with icon="truck" title="No Stock Supply Records" message="Record stock supplied to other shops to track transfers." action_modal="stockSupplyModal" action_label="+ Record Stock Supply" %}</td></tr>
+                    <tr><td colspan="8" class="p-0">{% include "partials/empty_state.html" with icon="truck" title="No Stock Supply Records" message="Record stock supplied to other shops to track transfers." action_modal="stockSupplyModal" action_label="+ Record Stock Supply" %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>

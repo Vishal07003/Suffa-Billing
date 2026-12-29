@@ -27,6 +27,7 @@
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
+                    <th style="width: 60px;">S.No.</th>
                     <th>Product Name</th>
                     <th>Description</th>
                     <th class="text-end">MRP</th>
@@ -39,6 +40,7 @@
             <tbody>
                 {% for product in products %}
                     <tr>
+                        <td class="text-muted">{{ page_obj.start_index|add:forloop.counter0 }}</td>
                         <td class="fw-medium">{{ product.name }}</td>
                         <td class="text-muted">{{ product.description|default:"-"|truncatewords:10 }}</td>
                         <td class="text-end">&#8377;{{ product.mrp|floatformat:2 }}</td>
@@ -64,7 +66,7 @@
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="7" class="p-0">
+                        <td colspan="8" class="p-0">
                             {% if query %}
                                 {% url 'products' as products_url %}
                                 {% include "partials/empty_state.html" with icon="search-x" title="No matching products" message="No products matched your search query." clear_url=products_url %}
