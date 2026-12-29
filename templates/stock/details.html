@@ -4,10 +4,7 @@
 <div class="card mb-4">
     <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2 py-3 px-3">
         <span class="fw-semibold">Product Inventory</span>
-        <div class="d-flex gap-2">
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-open="adjustStockModal">Adjust Stock</button>
-            <a href="{% url 'stock_supply' %}" class="btn btn-primary btn-sm">Shop Stock Supply</a>
-        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-open="adjustStockModal">Adjust Stock</button>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -47,11 +44,8 @@
 
 <div class="card mb-4">
     <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2 py-3 px-3">
-        <span class="fw-semibold">Shop Stock Supply</span>
-        <div class="d-flex gap-2">
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-open="addShopModal">+ Add Shop</button>
-            <button type="button" class="btn btn-primary btn-sm" data-modal-open="stockSupplyModal">+ Record Stock Supply</button>
-        </div>
+        <span class="fw-semibold">Shop Stock Supply (Latest 5)</span>
+        <a href="{% url 'stock_supply' %}" class="small text-decoration-none fw-medium">View All</a>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -95,7 +89,10 @@
 </div>
 
 <div class="card">
-    <div class="card-header bg-white border-bottom fw-semibold py-3 px-3">Recent Stock Movements</div>
+    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3 px-3">
+        <span class="fw-semibold">Recent Stock Movements (Latest 5)</span>
+        <a href="{% url 'stock_movements' %}" class="small text-decoration-none fw-medium">View All</a>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>

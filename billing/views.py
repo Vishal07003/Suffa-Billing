@@ -440,11 +440,33 @@ def stock_adjust(request):
 
 
 @login_required
+def stock_movements(request):
+    query = request.GET.get('q', '').strip()
+    movement_type = request.GET.get('type', '').strip()
+    movements_qs = StockMovement.objects.select_related('product').all()
+    if query:
+        movements_qs = movements_qs.filter(Q(product__name__icontains=query) | Q(reference__icontains=query))
+    valid_types = {choice[0] for choice in StockMovement.TYPE_CHOICES}
+    if movement_type in valid_types:
+        movements_qs = movements_qs.filter(movement_type=movement_type)
+    page_obj, per_page = _paginate_queryset(request, movements_qs)
+    return render(request, 'stock/movements.html', {
+        'page_title': 'Stock Movements',
+        'active_nav': 'stock_details',
+        'movements': page_obj,
+        'page_obj': page_obj,
+        'per_page': per_page,
+        'query': query,
+        'movement_type': movement_type,
+        'movement_types': StockMovement.TYPE_CHOICES,
+    })
+
+
+@login_required
 def stock_details(request):
     product_list = Product.objects.all()
-    supplies = StockSupply.objects.select_related('product', 'shop').all()[:15]
-    movements_qs = StockMovement.objects.select_related('product').all()
-    page_obj, per_page = _paginate_queryset(request, movements_qs)
+    supplies = StockSupply.objects.select_related('product', 'shop').all()[:5]
+    movements = StockMovement.objects.select_related('product').all()[:5]
     return render(request, 'stock/details.html', {
         'page_title': 'Stock Details',
         'active_nav': 'stock_details',
@@ -453,9 +475,7 @@ def stock_details(request):
         'shops': Shop.objects.all(),
         'shop_form': ShopForm(),
         'supply_form': StockSupplyForm(),
-        'movements': page_obj,
-        'page_obj': page_obj,
-        'per_page': per_page,
+        'movements': movements,
         'low_stock_threshold': LOW_STOCK_THRESHOLD,
     })
 
@@ -493,7 +513,13 @@ def stock_supply(request):
     else:
         form = StockSupplyForm()
 
+    query = request.GET.get('q', '').strip()
+    status_filter = request.GET.get('status', '').strip()
     supplies_qs = StockSupply.objects.select_related('product', 'shop').all()
+    if query:
+        supplies_qs = supplies_qs.filter(Q(shop_name__icontains=query) | Q(product__name__icontains=query))
+    if status_filter in (StockSupply.STATUS_ACTIVE, StockSupply.STATUS_COMPLETED):
+        supplies_qs = supplies_qs.filter(status=status_filter)
     page_obj, per_page = _paginate_queryset(request, supplies_qs)
     return render(request, 'stock/supply.html', {
         'page_title': 'Stock Supply',
@@ -504,6 +530,8 @@ def stock_supply(request):
         'supplies': page_obj,
         'page_obj': page_obj,
         'per_page': per_page,
+        'query': query,
+        'status_filter': status_filter,
     })
 
 

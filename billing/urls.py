@@ -20,6 +20,7 @@ urlpatterns = [
     path('stock/details/', views.stock_details, name='stock_details'),
     path('stock/adjust/', views.stock_adjust, name='stock_adjust'),
     path('stock/supply/', views.stock_supply, name='stock_supply'),
+    path('stock/movements/', views.stock_movements, name='stock_movements'),
     path('stock/shops/add/', views.shop_add, name='shop_add'),
     path('field-sales/', views.field_sales, name='field_sales'),
     path('field-sales/person/add/', views.field_sales_person_add, name='field_sales_person_add'),
