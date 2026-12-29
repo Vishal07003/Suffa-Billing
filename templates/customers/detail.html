@@ -12,6 +12,12 @@
                 <div class="kpi-label mb-0">Customer Number</div>
                 <div class="fw-semibold">{{ customer.number }}</div>
             </div>
+            {% if customer.description %}
+            <div>
+                <div class="kpi-label mb-0">Description</div>
+                <div class="small text-muted">{{ customer.description }}</div>
+            </div>
+            {% endif %}
             <div>
                 <div class="kpi-label mb-0">Total Billed</div>
                 <div class="fw-semibold">&#8377;{{ total_billed|floatformat:2 }}</div>
@@ -48,7 +54,7 @@
                         {% for bill in bills %}
                             <tr>
                                 <td class="fw-medium">
-                                    <a href="{% url 'bill_detail' bill.pk %}" class="text-decoration-none">{{ bill.bill_number }}</a>
+                                    <a href="{% url 'bill_detail' bill.pk %}?next={{ request.get_full_path|urlencode }}" class="text-decoration-none">{{ bill.bill_number }}</a>
                                 </td>
                                 <td class="text-muted">{{ bill.created_at|date:"d M Y" }}</td>
                                 <td><span class="badge-status-{{ bill.status }}">{{ bill.get_status_display }}</span></td>
@@ -118,6 +124,11 @@
                     <label for="{{ edit_form.number.id_for_label }}" class="form-label">Phone Number</label>
                     {{ edit_form.number }}
                     {% for error in edit_form.number.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                    <label for="{{ edit_form.description.id_for_label }}" class="form-label">Description (optional)</label>
+                    {{ edit_form.description }}
+                    {% for error in edit_form.description.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
                 </div>
                 <div class="d-flex justify-content-end gap-2">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-close>Cancel</button>

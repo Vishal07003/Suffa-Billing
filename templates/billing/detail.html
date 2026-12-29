@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 
 {% block content %}
-{% url 'billing' as billing_url %}
-{% include "partials/back_navigation.html" with url=billing_url label="Back to Billing" %}
+{% include "partials/back_navigation.html" with url=back_url label=back_label %}
 
 <div class="card mb-4">
     <div class="card-body d-flex justify-content-between align-items-start flex-wrap gap-3 p-4">
@@ -42,7 +41,61 @@
             </tbody>
         </table>
     </div>
+    {% if bill.status != 'paid' %}
+        <div class="card-footer bg-white border-top d-flex justify-content-end py-3 px-4">
+            <button type="button" class="btn btn-primary btn-sm" data-modal-open="billRecordPaymentModal">Record Payment</button>
+        </div>
+    {% endif %}
 </div>
+
+{% if bill.status != 'paid' %}
+<!-- Record Payment Modal for This Bill -->
+<div class="app-modal-backdrop" id="billRecordPaymentModal" role="dialog" aria-modal="true" aria-labelledby="billRecordPaymentModalTitle" aria-hidden="true">
+    <div class="app-modal-dialog app-modal-sm">
+        <div class="app-modal-header">
+            <h2 class="app-modal-title" id="billRecordPaymentModalTitle">Record Payment – Bill No. {{ bill.bill_number }}</h2>
+            <button type="button" class="btn-close btn-sm" data-modal-close aria-label="Close"></button>
+        </div>
+        <div class="app-modal-body">
+            <form method="post" action="{% url 'payments' %}" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="bill" value="{{ bill.pk }}">
+                <input type="hidden" name="next_bill" value="{{ bill.pk }}">
+                <div class="bg-light border rounded p-3 mb-3 small">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Bill Total</span>
+                        <span class="fw-medium">&#8377;{{ bill.total_amount|floatformat:2 }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Already Paid</span>
+                        <span class="fw-medium">&#8377;{{ bill.paid_amount|floatformat:2 }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Pending Balance</span>
+                        <span class="fw-semibold text-danger">&#8377;{{ bill.balance_due|floatformat:2 }}</span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="{{ payment_form.amount.id_for_label }}" class="form-label">Payment Amount (&#8377;)</label>
+                    <input type="number" name="amount" id="{{ payment_form.amount.id_for_label }}" class="form-control" step="0.01" min="0.01" max="{{ bill.balance_due }}" required>
+                </div>
+                <div class="mb-3">
+                    <label for="{{ payment_form.status.id_for_label }}" class="form-label">Payment Status</label>
+                    {{ payment_form.status }}
+                </div>
+                <div class="mb-3">
+                    <label for="{{ payment_form.reference.id_for_label }}" class="form-label">Reference (optional)</label>
+                    {{ payment_form.reference }}
+                </div>
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-modal-close>Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Save Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
 
 {% if payments %}
 <div class="card">

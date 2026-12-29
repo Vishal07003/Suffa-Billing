@@ -53,7 +53,7 @@ class CustomerForm(forms.ModelForm):
 
     class Meta:
         model = Customer
-        fields = ['name', 'number']
+        fields = ['name', 'number', 'description']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter customer name'}),
             'number': forms.TextInput(attrs={
@@ -63,6 +63,11 @@ class CustomerForm(forms.ModelForm):
                 'inputmode': 'numeric',
                 'maxlength': '10',
                 'pattern': '[6-9][0-9]{9}',
+            }),
+            'description': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 2,
+                'placeholder': 'Optional description or notes',
             }),
         }
 

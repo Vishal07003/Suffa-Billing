@@ -5,6 +5,8 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, F, Max, ProtectedError, Q, Sum
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import (
@@ -463,12 +465,34 @@ def bill_detail(request, pk):
     bill = get_object_or_404(Bill.objects.select_related('customer'), pk=pk)
     items = bill.items.select_related('product').all()
     payments_qs = bill.payments.all()
+    next_url = request.GET.get('next', '').strip()
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        back_url = next_url
+        if next_url.startswith('/payments/'):
+            back_label = 'Back to Payments'
+        elif next_url.startswith('/customers/'):
+            back_label = 'Back to Customer'
+        elif next_url == '/':
+            back_label = 'Back to Dashboard'
+        else:
+            back_label = 'Back to Billing'
+    else:
+        back_url = reverse('billing')
+        back_label = 'Back to Billing'
+
     return render(request, 'billing/detail.html', {
         'page_title': 'Bill Details',
         'active_nav': 'billing',
         'bill': bill,
         'items': items,
         'payments': payments_qs,
+        'payment_form': PaymentForm(initial={'bill': bill.pk}),
+        'back_url': back_url,
+        'back_label': back_label,
     })
 
 
@@ -752,6 +776,8 @@ def payments(request):
                     selected_status=form.cleaned_data['status'],
                 )
                 messages.success(request, 'Payment recorded successfully.')
+                if request.POST.get('next_bill'):
+                    return redirect('bill_detail', pk=form.cleaned_data['bill'].pk)
                 return redirect('payments')
             except ValidationError as exc:
                 messages.error(request, '; '.join(exc.messages))

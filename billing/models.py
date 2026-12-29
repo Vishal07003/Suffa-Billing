@@ -64,6 +64,7 @@ class Customer(models.Model):
 
     name = models.CharField(max_length=200, db_index=True)
     number = models.CharField(max_length=20, db_index=True)
+    description = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

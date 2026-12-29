@@ -37,7 +37,7 @@
                 {% for b in payments %}
                     <tr>
                         <td class="text-muted">{{ page_obj.start_index|add:forloop.counter0 }}</td>
-                        <td class="fw-medium"><a href="{% url 'bill_detail' b.pk %}" class="text-decoration-none">{{ b.bill_number }}</a></td>
+                        <td class="fw-medium"><a href="{% url 'bill_detail' b.pk %}?next={{ request.get_full_path|urlencode }}" class="text-decoration-none">{{ b.bill_number }}</a></td>
                         <td>{{ b.customer.name }}</td>
                         <td class="text-end">&#8377;{{ b.total_amount|floatformat:2 }}</td>
                         <td class="text-end fw-medium">&#8377;{{ b.paid_amount|floatformat:2 }}</td>
@@ -46,7 +46,7 @@
                         <td class="text-muted">{{ b.created_at|date:"d M Y" }}</td>
                         <td class="text-end text-nowrap">
                             {% if b.status == 'paid' %}
-                                <a href="{% url 'bill_detail' b.pk %}" class="small text-decoration-none fw-medium">View</a>
+                                <a href="{% url 'bill_detail' b.pk %}?next={{ request.get_full_path|urlencode }}" class="small text-decoration-none fw-medium">View</a>
                             {% else %}
                                 <button
                                     type="button"
