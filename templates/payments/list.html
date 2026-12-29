@@ -29,21 +29,34 @@
                     <th class="text-end">Balance</th>
                     <th>Status</th>
                     <th>Date</th>
+                    <th class="text-end">Action</th>
                 </tr>
             </thead>
             <tbody>
-                {% for p in payments %}
+                {% for b in payments %}
                     <tr>
-                        <td class="fw-medium"><a href="{% url 'bill_detail' p.bill.pk %}" class="text-decoration-none">{{ p.bill.bill_number }}</a></td>
-                        <td>{{ p.customer.name }}</td>
-                        <td class="text-end">&#8377;{{ p.bill.total_amount|floatformat:2 }}</td>
-                        <td class="text-end fw-medium">&#8377;{{ p.amount|floatformat:2 }}</td>
-                        <td class="text-end {% if p.bill.balance_due > 0 %}text-danger{% endif %}">&#8377;{{ p.bill.balance_due|floatformat:2 }}</td>
-                        <td><span class="badge-status-{{ p.bill.status }}">{{ p.bill.get_status_display }}</span></td>
-                        <td class="text-muted">{{ p.created_at|date:"d M Y" }}</td>
+                        <td class="fw-medium"><a href="{% url 'bill_detail' b.pk %}" class="text-decoration-none">{{ b.bill_number }}</a></td>
+                        <td>{{ b.customer.name }}</td>
+                        <td class="text-end">&#8377;{{ b.total_amount|floatformat:2 }}</td>
+                        <td class="text-end fw-medium">&#8377;{{ b.paid_amount|floatformat:2 }}</td>
+                        <td class="text-end {% if b.balance_due > 0 %}text-danger{% endif %}">&#8377;{{ b.balance_due|floatformat:2 }}</td>
+                        <td><span class="badge-status-{{ b.status }}">{{ b.get_status_display }}</span></td>
+                        <td class="text-muted">{{ b.created_at|date:"d M Y" }}</td>
+                        <td class="text-end text-nowrap">
+                            {% if b.status == 'paid' %}
+                                <a href="{% url 'bill_detail' b.pk %}" class="small text-decoration-none fw-medium">View</a>
+                            {% else %}
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-primary btn-sm manage-payment-btn"
+                                    data-bill-id="{{ b.pk }}"
+                                    data-modal-open="recordPaymentModal"
+                                >Manage</button>
+                            {% endif %}
+                        </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="7" class="p-0">{% include "partials/empty_state.html" with icon="credit-card" title="No Payment Records" message="Record payments against customer bills to track balances and status." action_modal="recordPaymentModal" action_label="+ Record Payment" %}</td></tr>
+                    <tr><td colspan="8" class="p-0">{% include "partials/empty_state.html" with icon="credit-card" title="No Payment Records" message="Record payments against customer bills to track balances and status." action_modal="recordPaymentModal" action_label="+ Record Payment" %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -138,6 +151,12 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     billSelect.addEventListener('change', updatePaySummary);
+    document.querySelectorAll('.manage-payment-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            billSelect.value = btn.getAttribute('data-bill-id') || '';
+            updatePaySummary();
+        });
+    });
     updatePaySummary();
 });
 </script>
