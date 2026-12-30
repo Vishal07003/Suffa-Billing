@@ -8,7 +8,14 @@
         <div>
             <h2 class="h5 fw-bold mb-1">Bill No. {{ bill.bill_number }}</h2>
             <div class="text-muted small">Customer: <a href="{% url 'customer_detail' bill.customer.pk %}" class="text-decoration-none">{{ bill.customer.name }}</a> ({{ bill.customer.number }})</div>
-            <div class="text-muted small">Date: {{ bill.created_at|date:"d M Y, H:i" }}</div>
+            <div class="text-muted small">Date: {{ bill.bill_date|date:"d M Y" }}</div>
+            {% if bill.age is not None or bill.weight is not None %}
+                <div class="text-muted small">
+                    {% if bill.age is not None %}Age: {{ bill.age }}{% endif %}
+                    {% if bill.age is not None and bill.weight is not None %} &middot; {% endif %}
+                    {% if bill.weight is not None %}Weight: {{ bill.weight }} kg{% endif %}
+                </div>
+            {% endif %}
             {% if bill.diagnosis %}
                 <div class="mt-2 small"><strong>Diagnosis:</strong> {{ bill.diagnosis }}</div>
             {% endif %}
