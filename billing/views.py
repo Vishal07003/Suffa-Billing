@@ -428,6 +428,9 @@ def bill_create(request):
                         customer=form.cleaned_data['customer'],
                         diagnosis=form.cleaned_data['diagnosis'],
                         items=items,
+                        bill_date=form.cleaned_data.get('bill_date'),
+                        age=form.cleaned_data.get('age'),
+                        weight=form.cleaned_data.get('weight'),
                     )
                     messages.success(request, f'Bill {bill.bill_number} created successfully.')
                     return redirect('bill_detail', pk=bill.pk)

@@ -157,6 +157,23 @@ class BillCreateForm(forms.Form):
         queryset=Customer.objects.all(),
         widget=forms.Select(attrs={'class': 'form-select'}),
     )
+    bill_date = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+    )
+    age = forms.IntegerField(
+        required=False,
+        min_value=0,
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'placeholder': 'Age'}),
+    )
+    weight = forms.DecimalField(
+        required=False,
+        min_value=0,
+        max_digits=6,
+        decimal_places=2,
+        label='Weight (kg)',
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0', 'placeholder': 'kg'}),
+    )
     diagnosis = forms.CharField(
         required=False,
         widget=forms.Textarea(attrs={

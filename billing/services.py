@@ -63,7 +63,7 @@ def generate_bill_number():
     return f'{max_seq + 1:02d}'
 
 
-def create_bill(*, customer, diagnosis, items, bill_number=None):
+def create_bill(*, customer, diagnosis, items, bill_number=None, bill_date=None, age=None, weight=None):
     """
     Create a Bill, BillItems, optional CustomerVisit, deduct stock, and record
     StockMovements atomically. Rolls back completely on any validation failure.
@@ -79,14 +79,20 @@ def create_bill(*, customer, diagnosis, items, bill_number=None):
         if Bill.objects.filter(bill_number=bill_num).exists():
             raise ValidationError(f'Bill number "{bill_num}" already exists.')
 
-        bill = Bill.objects.create(
-            bill_number=bill_num,
-            customer=customer,
-            diagnosis=(diagnosis or '').strip(),
-            total_amount=Decimal('0.00'),
-            paid_amount=Decimal('0.00'),
-            status=Bill.STATUS_PENDING,
-        )
+        create_kwargs = {
+            'bill_number': bill_num,
+            'customer': customer,
+            'diagnosis': (diagnosis or '').strip(),
+            'age': age,
+            'weight': weight,
+            'total_amount': Decimal('0.00'),
+            'paid_amount': Decimal('0.00'),
+            'status': Bill.STATUS_PENDING,
+        }
+        if bill_date is not None:
+            create_kwargs['bill_date'] = bill_date
+
+        bill = Bill.objects.create(**create_kwargs)
 
         total = Decimal('0.00')
         for entry in items:

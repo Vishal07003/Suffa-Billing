@@ -8,17 +8,7 @@
         <div>
             <h2 class="h5 fw-bold mb-1">Bill No. {{ bill.bill_number }}</h2>
             <div class="text-muted small">Customer: <a href="{% url 'customer_detail' bill.customer.pk %}" class="text-decoration-none">{{ bill.customer.name }}</a> ({{ bill.customer.number }})</div>
-            <div class="text-muted small">Date: {{ bill.bill_date|date:"d M Y" }}</div>
-            {% if bill.age is not None or bill.weight is not None %}
-                <div class="text-muted small">
-                    {% if bill.age is not None %}Age: {{ bill.age }}{% endif %}
-                    {% if bill.age is not None and bill.weight is not None %} &middot; {% endif %}
-                    {% if bill.weight is not None %}Weight: {{ bill.weight }} kg{% endif %}
-                </div>
-            {% endif %}
-            {% if bill.diagnosis %}
-                <div class="mt-2 small"><strong>Diagnosis:</strong> {{ bill.diagnosis }}</div>
-            {% endif %}
+            <div class="text-muted small">Bill Date: {{ bill.bill_date|date:"d M Y" }}</div>
         </div>
         <div class="text-end">
             <span class="badge-status-{{ bill.status }}">{{ bill.get_status_display }}</span>
@@ -26,12 +16,29 @@
             <div class="small text-muted">Paid: &#8377;{{ bill.paid_amount|floatformat:2 }} | Balance: &#8377;{{ bill.balance_due|floatformat:2 }}</div>
         </div>
     </div>
+    <div class="border-top border-bottom bg-light px-4 py-3">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-3">
+                <div class="text-muted">Age</div>
+                <div class="fw-medium">{% if bill.age is not None %}{{ bill.age }}{% else %}-{% endif %}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-muted">Weight (kg)</div>
+                <div class="fw-medium">{% if bill.weight is not None %}{{ bill.weight }} kg{% else %}-{% endif %}</div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="text-muted">Diagnosis</div>
+                <div class="fw-medium">{{ bill.diagnosis|default:"Not provided" }}</div>
+            </div>
+        </div>
+    </div>
     <div class="table-responsive">
         <table class="table align-middle mb-0">
             <thead>
                 <tr>
-                    <th>Product</th>
-                    <th class="text-end">Unit Price</th>
+                    <th style="width: 60px;">S.No.</th>
+                    <th>Product Name</th>
+                    <th class="text-end">Unit Rate</th>
                     <th class="text-end">Qty</th>
                     <th class="text-end">Line Total</th>
                 </tr>
@@ -39,6 +46,7 @@
             <tbody>
                 {% for item in items %}
                     <tr>
+                        <td class="text-muted">{{ forloop.counter }}</td>
                         <td class="fw-medium">{{ item.product_name }}</td>
                         <td class="text-end">&#8377;{{ item.unit_price|floatformat:2 }}</td>
                         <td class="text-end">{{ item.quantity }}</td>

@@ -94,6 +94,40 @@
                         <div class="card bg-light border p-3 h-100 d-flex flex-column justify-content-between">
                             <div>
                                 <div class="fw-semibold mb-3" style="font-size: 15px;">Bill Summary</div>
+
+                                <!-- Bill Information -->
+                                <div class="mb-3 pb-2 border-bottom small">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span class="text-muted">Bill No.</span>
+                                        <span class="fw-medium">{{ next_bill_number|default:'01' }}</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span class="text-muted">Customer</span>
+                                        <span class="fw-medium text-end" id="summaryCustomer">-</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span class="text-muted">Bill Date</span>
+                                        <span class="fw-medium" id="summaryDate">-</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span class="text-muted">Age</span>
+                                        <span class="fw-medium" id="summaryAge">-</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span class="text-muted">Weight</span>
+                                        <span class="fw-medium" id="summaryWeight">-</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between d-none" id="summaryDiagnosisRow">
+                                        <span class="text-muted">Diagnosis</span>
+                                        <span class="fw-medium text-end ms-2" id="summaryDiagnosis"></span>
+                                    </div>
+                                </div>
+
+                                <!-- Product Summary -->
+                                <div class="mb-3 pb-2 border-bottom small" id="summaryProductsList">
+                                    <div class="text-muted">No products selected.</div>
+                                </div>
+
                                 <div class="d-flex justify-content-between mb-2 small">
                                     <span class="text-muted">Total Quantity</span>
                                     <span class="fw-medium" id="summaryTotalQty">0</span>
@@ -141,8 +175,27 @@ document.addEventListener('DOMContentLoaded', function () {
     const templateRow = container.querySelector('.modal-bill-row').cloneNode(true);
 
     function recalcBillSummary() {
+        const custSel = document.getElementById('{{ bill_form.customer.id_for_label }}');
+        const dateIn = document.getElementById('{{ bill_form.bill_date.id_for_label }}');
+        const ageIn = document.getElementById('{{ bill_form.age.id_for_label }}');
+        const weightIn = document.getElementById('{{ bill_form.weight.id_for_label }}');
+        const diagIn = document.getElementById('{{ bill_form.diagnosis.id_for_label }}');
+
+        if (custSel) {
+            const opt = custSel.options[custSel.selectedIndex];
+            document.getElementById('summaryCustomer').textContent = (opt && opt.value) ? opt.text : '-';
+        }
+        document.getElementById('summaryDate').textContent = (dateIn && dateIn.value) ? dateIn.value : '-';
+        document.getElementById('summaryAge').textContent = (ageIn && ageIn.value) ? ageIn.value : '-';
+        document.getElementById('summaryWeight').textContent = (weightIn && weightIn.value) ? weightIn.value + ' kg' : '-';
+        const diagVal = diagIn ? diagIn.value.trim() : '';
+        document.getElementById('summaryDiagnosisRow').classList.toggle('d-none', !diagVal);
+        document.getElementById('summaryDiagnosis').textContent = diagVal;
+
         let totalQty = 0;
         let grandTotal = 0;
+        const prodList = document.getElementById('summaryProductsList');
+        const linesHtml = [];
         container.querySelectorAll('.modal-bill-row').forEach(function (row) {
             const select = row.querySelector('.bill-product-select');
             const qtyInput = row.querySelector('.bill-qty-input');
@@ -157,13 +210,31 @@ document.addEventListener('DOMContentLoaded', function () {
             if (select.value) {
                 totalQty += qty;
                 grandTotal += lineTotal;
+                const pname = opt.text.replace(/\s*\(Stock:.*\)$/, '');
+                linesHtml.push(
+                    '<div class="d-flex justify-content-between mb-1">' +
+                    '<span>' + pname + ' &times; ' + qty + '</span>' +
+                    '<span class="fw-medium">\u20B9' + lineTotal.toFixed(2) + '</span>' +
+                    '</div>'
+                );
             }
         });
+        if (prodList) {
+            prodList.innerHTML = linesHtml.length ? linesHtml.join('') : '<div class="text-muted">No products selected.</div>';
+        }
         document.getElementById('summaryTotalQty').textContent = totalQty;
         document.getElementById('summarySubtotal').textContent = '\u20B9' + grandTotal.toFixed(2);
         document.getElementById('summaryGrandTotal').textContent = '\u20B9' + grandTotal.toFixed(2);
         document.getElementById('summaryPending').textContent = '\u20B9' + grandTotal.toFixed(2);
     }
+
+    ['{{ bill_form.customer.id_for_label }}', '{{ bill_form.bill_date.id_for_label }}', '{{ bill_form.age.id_for_label }}', '{{ bill_form.weight.id_for_label }}', '{{ bill_form.diagnosis.id_for_label }}'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('change', recalcBillSummary);
+            el.addEventListener('input', recalcBillSummary);
+        }
+    });
 
     addBtn.addEventListener('click', function () {
         const clone = templateRow.cloneNode(true);

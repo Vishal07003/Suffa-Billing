@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import CheckConstraint, F, Index, Q
+from django.utils import timezone
 
 
 class Product(models.Model):
@@ -150,6 +151,20 @@ class Bill(models.Model):
         Customer,
         on_delete=models.PROTECT,
         related_name='bills',
+    )
+    bill_date = models.DateField(default=timezone.localdate, db_index=True)
+    age = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0)],
+    )
+    weight = models.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal('0.00'))],
+        verbose_name='Weight (kg)',
     )
     diagnosis = models.TextField(blank=True)
     total_amount = models.DecimalField(
