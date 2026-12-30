@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 
 from .models import (
     Bill,
@@ -158,7 +159,8 @@ class BillCreateForm(forms.Form):
         widget=forms.Select(attrs={'class': 'form-select'}),
     )
     bill_date = forms.DateField(
-        required=False,
+        required=True,
+        initial=timezone.localdate,
         widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
     )
     age = forms.IntegerField(

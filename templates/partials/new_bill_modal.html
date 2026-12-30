@@ -25,6 +25,10 @@
                                 <label class="form-label">Bill Number</label>
                                 <input type="text" class="form-control bg-light fw-medium" value="{{ next_bill_number|default:'01' }}" readonly>
                             </div>
+                            <div class="col-12">
+                                <label for="{{ bill_form.diagnosis.id_for_label }}" class="form-label">Diagnosis (optional)</label>
+                                {{ bill_form.diagnosis }}
+                            </div>
                             <div class="col-12 col-md-4">
                                 <label for="{{ bill_form.bill_date.id_for_label }}" class="form-label">Bill Date</label>
                                 {{ bill_form.bill_date }}
@@ -39,10 +43,6 @@
                                 <label for="{{ bill_form.weight.id_for_label }}" class="form-label">Weight in kg (optional)</label>
                                 {{ bill_form.weight }}
                                 {% for error in bill_form.weight.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
-                            </div>
-                            <div class="col-12">
-                                <label for="{{ bill_form.diagnosis.id_for_label }}" class="form-label">Diagnosis (optional)</label>
-                                {{ bill_form.diagnosis }}
                             </div>
                         </div>
 
